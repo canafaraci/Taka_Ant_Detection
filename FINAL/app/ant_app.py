@@ -777,19 +777,183 @@ class TrackTab(ttk.Frame):
         app.video.trace_add("write", lambda *_: self.after_idle(self.video_changed))
         self.after(200, lambda: self.video_changed(initial=True))
         ttk.Button(sf, text="Reset to defaults", command=self.reset_settings).grid(row=7, column=0, columnspan=2, sticky="w", padx=8, pady=6)
+        es = app.settings.get("experiment", {})
+        self.chance = tk.StringVar(value=es.get("chance", "80"))
+        self.win_before = tk.StringVar(value=es.get("before", "5"))
+        self.win_after = tk.StringVar(value=es.get("after", "5"))
+        fp = ttk.LabelFrame(f, text="Feeder openings (found from the lever moving inside each cup) - only entries into an OPEN cup count as visits")
+        fp.pack(fill="x", pady=(10, 0))
+        r1 = ttk.Frame(fp)
+        r1.pack(fill="x", padx=8, pady=(4, 2))
+        self.sched_lbl = ttk.Label(r1, text="", foreground="#0a5")
+        self.sched_lbl.pack(side="left")
+        ttk.Button(r1, text="Show plot", command=lambda: open_path(self.schedule_dir() / "feeder_schedule.png")
+                   if (self.schedule_dir() / "feeder_schedule.png").exists() else None).pack(side="right")
+        ttk.Button(r1, text="Find feeder openings again", command=self.find_openings).pack(side="right", padx=6)
+        r2 = ttk.Frame(fp)
+        r2.pack(fill="x", padx=8, pady=(2, 6))
+        for lab, var, w, tip in [
+                ("Chance LEFT opens (%)", self.chance, 16,
+                 "The programmed chance that the LEFT feeder is the one that opens: one number (80), or per trial range when it "
+                 "changes, e.g. '1-10:80, 11-20:20' (trials = feeding periods in the order found in the video)."),
+                ("Trial windows: from tap minus (min)", self.win_before, 5,
+                 "'Track trial windows' tracks each feeding period from this long before the tap (the tap is 1 min before the opening) ..."),
+                ("to close plus (min)", self.win_after, 5, "... to this long after the feeder closes.")]:
+            l_ = ttk.Label(r2, text=lab)
+            l_.pack(side="left")
+            ttk.Entry(r2, textvariable=var, width=w).pack(side="left", padx=(4, 14))
+            Tooltip(l_, tip)
         b = ttk.Frame(f)
         b.pack(fill="x", pady=10)
         ttk.Button(b, text="Run tracking", command=self.run).pack(side="left")
         ttk.Button(b, text="Track whole video", command=lambda: self.run(whole=True)).pack(side="left", padx=(8, 0))
-        self.est_lbl = ttk.Label(b, text="", foreground="#555")
-        self.est_lbl.pack(side="left", padx=12)
+        ttk.Button(b, text="Track trial windows", command=self.track_trials).pack(side="left", padx=(8, 0))
+        ttk.Button(b, text="Make results", command=self.make_results).pack(side="left", padx=(8, 0))
+        self.est_lbl = ttk.Label(f, text="", foreground="#555")
+        self.est_lbl.pack(anchor="w")
         self.after(500, self.update_estimate)
         ttk.Label(self, justify="left", foreground="#333", text=(
-            "What the tracker does: follows every ant in every frame (any frame rate). Ants never vanish in the open field; new ants only appear\n"
-            "at the nest opening; touching ants keep both IDs; ants going into a cup are queued and the first one out gets the\n"
-            "first ID in; anything that has not moved for 5 minutes is marked dead for good.\n"
-            "Outputs (in FINAL/runs/<run name>): counts.csv (ants on tray, in each feeder, dead - every second), feeder_events.csv,\n"
-            "feeder_visits.csv, tracks.csv, tracks_summary.csv, overlay.mp4 / trace video.")).pack(anchor="w", padx=10)
+            "Run tracking: the clip set above.  Track whole video: everything.  Track trial windows: each feeding period, from tap - 5 min to close + 5 min\n"
+            "(much less than the whole video; finished windows are skipped, so it can be stopped and restarted).  The feeder openings are found\n"
+            "automatically first (about a minute per hour of video), and after a whole-video or trial-window run the experiment results are made:\n"
+            "FINAL/runs/experiment_<video> - visits while open vs. hidden in a closed cup, per trial shares, time course, matching (shown in Results).\n"
+            "Make results: redo them (e.g. after changing the chance) from all tracking runs of this video.\n"
+            "Tracker rules: ants never vanish in the open field; new ants only at the nest; touching ants keep both IDs; first in, first out at the\n"
+            "cups; an exit counts once the ant moves away; anything still for 5 minutes is dead for good.")).pack(anchor="w", padx=10)
+
+    # -- feeder openings / experiment
+    def schedule_dir(self) -> Path:
+        return RUNS / f"schedule_{Path(self.app.video.get()).stem[:30].replace(' ', '_')}"
+
+    def update_schedule_status(self):
+        sd = self.schedule_dir()
+        rows = read_csv(sd / "feeder_schedule.csv") if self.app.video.get() else []
+        if not rows:
+            txt = "Not searched yet for this video - happens automatically before tracking."
+        else:
+            n = {k: sum(r["feeder"] == k for r in rows) for k in ("feeder_left", "feeder_right")}
+            miss = sum(r["source"] == "not found" for r in rows)
+            txt = (f"{len(rows)} feeding periods found in this video: left opened {n['feeder_left']}, right {n['feeder_right']}"
+                   + (f", {miss} not found (decided from ant visits later)" if miss else "") + ".")
+        if self.sched_lbl.cget("text") != txt:
+            self.sched_lbl.config(text=txt)
+
+    def detect_steps(self, force: bool = False) -> list[list[str]] | None:
+        zd = Path(self.app.zones_dir.get() or DEFAULT_ZONES)
+        if not (zd / "tracking_zones.json").exists():
+            messagebox.showerror("Track", "The zones folder has no tracking_zones.json (cups) - set the zones first.")
+            return None
+        sd = self.schedule_dir()
+        if (sd / "feeder_schedule.csv").exists() and not force:
+            return []
+        return [["detect-feeders", "--", "--video", rel(self.app.video.get()), "--tracking-zones", rel(zd / "tracking_zones.json"),
+                 "--output", rel(sd)]]
+
+    def results_step(self) -> list[str]:
+        v = self.app.video.get()
+        return ["experiment-results", "--", "--schedule", rel(self.schedule_dir() / "feeder_schedule.csv"), "--video", rel(v),
+                "--chance-left", self.chance.get().strip(), "--before-min", self.win_before.get(), "--after-min", self.win_after.get(),
+                "--output", rel(self.experiment_dir()), "--auto-runs"]
+
+    def experiment_dir(self) -> Path:
+        return RUNS / f"experiment_{Path(self.app.video.get()).stem[:30].replace(' ', '_')}"
+
+    def save_experiment(self):
+        self.app.settings["experiment"] = dict(chance=self.chance.get(), before=self.win_before.get(), after=self.win_after.get())
+        save_settings(self.app.settings)
+
+    def find_openings(self):
+        if not Path(self.app.video.get()).exists():
+            return messagebox.showerror("Track", "Video not found.")
+        steps = self.detect_steps(force=True)
+        if steps:
+            self.app.runner.run(steps, "Finding feeder openings in the video", on_done=self.update_schedule_status)
+
+    def make_results(self):
+        if not Path(self.app.video.get()).exists():
+            return messagebox.showerror("Track", "Video not found.")
+        if not runs_for_video(self.app.video.get(), "track") and not runs_for_video(self.app.video.get(), "survey"):
+            return messagebox.showerror("Track", "No finished tracking runs of this video yet.")
+        steps = self.detect_steps()
+        if steps is None:
+            return
+        self.save_experiment()
+        self.app.save()
+        out = self.experiment_dir()
+        self.app.runner.run(steps + [self.results_step()], f"Experiment results -> {out.name}",
+                            on_done=lambda: self.app.show_results(out))
+
+    def track_steps(self, v, s, d, out, extra, overlay=False) -> list[str]:
+        a, zd = self.app, Path(self.app.zones_dir.get() or DEFAULT_ZONES)
+        return ["track-ants", "--", "--video", rel(v), "--checkpoint", rel(a.ckpt.get()), "--output", rel(out),
+                "--mask", rel(zd / "tray_mask.png"), "--zones", rel(zd / "nest_clearance.json"),
+                "--areas", rel(zd / "areas.json"), "--tracking-zones", rel(zd / "tracking_zones.json"),
+                "--start-seconds", f"{s:.1f}", "--duration-seconds", f"{d:.1f}", "--device", a.device.get(),
+                *(["--overlay"] if overlay else []), *extra]
+
+    def trial_windows(self, extra) -> tuple[list[list[str]], int]:
+        v = self.app.video.get()
+        info = vinfo(v)
+        length = info["seconds"] if info else float("inf")
+        before, after = float(self.win_before.get()) * 60, float(self.win_after.get()) * 60
+        stem = Path(v).stem[:20].replace(" ", "_")
+        steps, done = [], 0
+        for r in read_csv(self.schedule_dir() / "feeder_schedule.csv"):
+            o, c = float(r["open_s"]), float(r["close_s"])
+            s0, s1 = max(0.0, o - 60 - before), min(length, c + after)
+            if s1 <= s0:
+                continue
+            out = RUNS / f"exp_{stem}_trial{int(r['trial']):03d}"
+            if (out / "counts.csv").exists():
+                done += 1
+                continue
+            steps.append(self.track_steps(v, s0, s1 - s0, out, extra))
+        return steps, done
+
+    def track_trials(self):
+        a = self.app
+        v, zd = a.video.get(), Path(a.zones_dir.get() or DEFAULT_ZONES)
+        if not Path(v).exists():
+            return messagebox.showerror("Track", "Video not found.")
+        if not Path(a.ckpt.get()).exists():
+            return messagebox.showerror("Track", "Model checkpoint not found.")
+        miss = zones_complete(zd)
+        if miss:
+            return messagebox.showerror("Track", f"Zones folder is missing: {', '.join(miss)}.")
+        try:
+            float(self.win_before.get()); float(self.win_after.get())
+        except ValueError:
+            return messagebox.showerror("Track", "Trial window minutes must be numbers.")
+        extra = self.setting_args()
+        if extra is None:
+            return
+        self.save_experiment()
+        a.save()
+        det = self.detect_steps()
+        if det is None:
+            return
+
+        def queue():
+            self.update_schedule_status()
+            if not (self.schedule_dir() / "feeder_schedule.csv").exists():
+                return messagebox.showerror("Track", "Finding the feeder openings failed - see the log.")
+            steps, done = self.trial_windows(extra)
+            if not steps:
+                return self.make_results()
+            mins = sum(float(_arg(st, "--duration-seconds", 0)) for st in steps) / 60
+            est = sum(estimate_step(a, st) or 0 for st in steps)
+            if not messagebox.askyesno("Track trial windows", f"{len(steps)} feeding periods to track ({mins:.0f} min of video)"
+                                       + (f", {done} already done" if done else "") +
+                                       f".\n\nEstimated time: {fmt_dur(est)} {estimate_note(a)}.\n\n"
+                                       "The experiment results are made at the end. Start?"):
+                return
+            out = self.experiment_dir()
+            a.runner.run(steps + [self.results_step()], f"Tracking {len(steps)} trial windows -> {out.name}",
+                         on_done=lambda: a.show_results(out))
+        if det:
+            a.runner.run(det, "Finding feeder openings in the video", on_done=queue)
+        else:
+            queue()
 
     def total_estimate(self, seconds: float, info: dict) -> float:
         tf = float(self.settings_vars["track-fps"].get() or 0)
@@ -819,6 +983,10 @@ class TrackTab(ttk.Frame):
             txt = "Estimated time: check the settings (numbers only)."
         if self.est_lbl.cget("text") != txt:
             self.est_lbl.config(text=txt)
+        try:
+            self.update_schedule_status()
+        except Exception:
+            pass
         self.after(1500, self.update_estimate)
 
     def reset_settings(self):
@@ -904,15 +1072,19 @@ class TrackTab(ttk.Frame):
         if out.exists() and any(out.iterdir()) and not messagebox.askyesno("Track", f"{out.name} already exists. Overwrite?"):
             return
         a.save()
-        steps = [["track-ants", "--", "--video", rel(v), "--checkpoint", rel(ck), "--output", rel(out),
-                  "--mask", rel(zd / "tray_mask.png"), "--zones", rel(zd / "nest_clearance.json"),
-                  "--areas", rel(zd / "areas.json"), "--tracking-zones", rel(zd / "tracking_zones.json"),
-                  "--start-seconds", str(s), "--duration-seconds", str(d), "--device", a.device.get(),
-                  *(["--overlay"] if self.overlay.get() else []), *extra]]
+        det = self.detect_steps()
+        if det is None:
+            return
+        self.save_experiment()
+        steps = det + [self.track_steps(v, s, d, out, extra, overlay=self.overlay.get())]
         if self.trace.get() != "none":
             steps.append(["trace-video", "--", "--run", rel(out), "--scale", "1.0" if self.trace.get() == "4K" else "0.5"])
+        show = out
+        if whole:
+            steps.append(self.results_step())
+            show = self.experiment_dir()
         a.runner.run(steps, f"Tracking {'whole video' if whole else f'{fmt_time(s)} + {d / 60:g} min'} -> {name}",
-                     on_done=lambda: a.show_results(out))
+                     on_done=lambda: (self.update_schedule_status(), a.show_results(show)))
 
 
 # ------------------------------------------------------------------ Survey tab
@@ -989,7 +1161,7 @@ class SurveyTab(ttk.Frame):
                      on_done=lambda: a.show_results(out))
 
 
-# ------------------------------------------------------------------ Experiment tab
+# ------------------------------------------------------------------ experiment helpers
 
 def video_start_text(video: str) -> str:
     m = re.search(r"(\d{4})[-_.](\d{2})[-_.](\d{2})[ T_]+(\d{2})[-_.:](\d{2})[-_.:](\d{2})", Path(video).stem)
@@ -1010,256 +1182,6 @@ def runs_for_video(video: str, kind: str) -> list[Path]:
         except Exception:
             pass
     return out
-
-
-class ExperimentTab(ttk.Frame):
-    """Feeder-choice experiment: read the Raspberry Pi log, track around each trial, make the results."""
-
-    def __init__(self, master, app: "App"):
-        super().__init__(master)
-        self.app = app
-        s = app.settings.get("experiment", {})
-        f = ttk.Frame(self)
-        f.pack(fill="x", padx=10, pady=10)
-        PathField(f, "Video", app.video, filetypes=[("Videos", "*.mp4 *.avi *.mov *.mkv"), ("All", "*.*")]).pack(fill="x", pady=2)
-        PathField(f, "Zones folder", app.zones_dir, kind="dir").pack(fill="x", pady=2)
-        self.source = tk.StringVar(value=s.get("source", "video"))
-        src = ttk.Frame(f)
-        src.pack(fill="x", pady=(6, 2))
-        ttk.Label(src, text="Feeder openings from:").pack(side="left")
-        ttk.Radiobutton(src, text="the video (lid movement in the cups - no log needed)", value="video", variable=self.source).pack(side="left", padx=6)
-        ttk.Radiobutton(src, text="the Raspberry Pi log", value="log", variable=self.source).pack(side="left", padx=6)
-        self.log_path = tk.StringVar(value=s.get("log", ""))
-        PathField(f, "Pi feeder log", self.log_path, filetypes=[("Logs", "*.txt *.csv *.log"), ("All", "*.*")]).pack(fill="x", pady=2)
-        self.start = tk.StringVar(value=video_start_text(app.video.get()))
-        self.offset = tk.StringVar(value=s.get("offset", "0"))
-        self.fmap = tk.StringVar(value=s.get("fmap", ""))
-        self.chance = tk.StringVar(value=s.get("chance", "80"))
-        self.before = tk.StringVar(value=s.get("before", "5"))
-        self.after_ = tk.StringVar(value=s.get("after", "5"))
-        g = ttk.LabelFrame(f, text="Settings (hover a name for an explanation; the first three are only for the Pi log)")
-        g.pack(fill="x", pady=(10, 0))
-        rows = [
-            ("Video started at (camera clock)", self.start, 22,
-             "Date and time of the first video frame, YYYY-MM-DD HH:MM:SS. Filled in from the file name (e.g. 2026-11-07_02-20-04.mp4); "
-             "change it if the name has no time or is wrong."),
-            ("Pi clock ahead of camera by (s)", self.offset, 8,
-             "If the Raspberry Pi's clock runs ahead of the recording computer's clock, enter the difference in seconds (behind = negative). "
-             "Best: keep both clocks synced (NTP) and leave 0. Check: in the trace video the cup should open at the logged time."),
-            ("Pi feeder names", self.fmap, 22,
-             "Which name in the log is which cup, e.g. '1=left, 2=right' or 'A=right, B=left'. Leave empty if the log says left/right, "
-             "or uses 1/2, A/B, L/R with 1, A, L = left."),
-            ("Chance LEFT opens (%)", self.chance, 22,
-             "The programmed chance that the LEFT feeder is the one that opens. One number for the whole recording (80), or per trial "
-             "range when it changes: '1-10:80, 11-20:20' (trials are numbered in the order of the log; see 'Check log')."),
-            ("Track from tap minus (min)", self.before, 8,
-             "'Track trial windows' tracks each trial from this long before the tap ..."),
-            ("... to close plus (min)", self.after_, 8, "... to this long after the feeder closes."),
-        ]
-        for i, (lab, var, w, tip) in enumerate(rows):
-            r, c = i // 2, (i % 2) * 2
-            l_ = ttk.Label(g, text=lab)
-            l_.grid(row=r, column=c, sticky="w", padx=(8, 4), pady=2)
-            ttk.Entry(g, textvariable=var, width=w).grid(row=r, column=c + 1, sticky="w", padx=(0, 20), pady=2)
-            Tooltip(l_, tip)
-        b = ttk.Frame(f)
-        b.pack(fill="x", pady=10)
-        ttk.Button(b, text="1  Find openings / check log", command=self.check).pack(side="left")
-        ttk.Button(b, text="2  Track trial windows", command=self.track_trials).pack(side="left", padx=6)
-        ttk.Button(b, text="3  Make results", command=self.results).pack(side="left")
-        ttk.Label(b, text="Tracking uses the settings of the Track ants tab (overlay and trace video off).", foreground="#555").pack(side="left", padx=12)
-        self.est_lbl = ttk.Label(f, text="Time estimate for tracking the trial windows: press '1  Check log' first.", foreground="#555")
-        self.est_lbl.pack(anchor="w")
-        ttk.Label(self, justify="left", foreground="#333", text=(
-            "Steps: 1) Finds when and which feeder opened: from the lid movement in the video (about a minute per hour of video,\n"
-            "   plot in FINAL/runs/schedule_<video>), or from the Pi log. Check the list of trials in the log below.\n"
-            "   Only entries into a cup while it is OPEN count as feeder visits; entries into a closed cup are listed separately.\n"
-            "2) Track trial windows tracks each trial window (tap - 5 min to close + 5 min); finished trials are skipped, so it can be\n"
-            "   stopped and restarted. A survey of the same video can be used too (for ants near the cups between trials).\n"
-            "3) Make results merges the log with all tracking and survey runs of this video and writes FINAL/runs/experiment_<video>:\n"
-            "   trials.csv (one row per trial), trial_windows.csv, conditions.csv (per chance setting), peri_opening.csv, plots, report.txt.\n"
-            "Key numbers: share of ants at the left feeder between tap and opening (anticipation), share at the opened feeder while\n"
-            "open, entries into the opened cup, first entry after opening, and (with 2+ chance settings) the matching-law fit.")).pack(anchor="w", padx=10)
-        app.video.trace_add("write", lambda *_: self.start.set(video_start_text(app.video.get()) or self.start.get()))
-        self.trials: list[dict] = []
-
-    def save(self):
-        self.app.settings["experiment"] = dict(source=self.source.get(), log=self.log_path.get(), offset=self.offset.get(), fmap=self.fmap.get(),
-                                               chance=self.chance.get(), before=self.before.get(), after=self.after_.get())
-        self.app.save()
-
-    def schedule_dir(self) -> Path:
-        return RUNS / f"schedule_{Path(self.app.video.get()).stem[:30].replace(' ', '_')}"
-
-    def common(self) -> list[str] | None:
-        v, lg = self.app.video.get(), self.log_path.get()
-        if self.source.get() == "video":
-            if not Path(v).exists():
-                messagebox.showerror("Experiment", "Choose the video.")
-                return None
-            try:
-                float(self.before.get()); float(self.after_.get())
-            except ValueError:
-                messagebox.showerror("Experiment", "Track minutes must be numbers.")
-                return None
-            self.save()
-            return ["--schedule", rel(self.schedule_dir() / "feeder_schedule.csv"), "--video", rel(v),
-                    "--chance-left", self.chance.get().strip()]
-        if not Path(lg).exists():
-            messagebox.showerror("Experiment", "Choose the Raspberry Pi log file.")
-            return None
-        if not Path(v).exists():
-            messagebox.showerror("Experiment", "Choose the video.")
-            return None
-        try:
-            float(self.offset.get() or 0); float(self.before.get()); float(self.after_.get())
-        except ValueError:
-            messagebox.showerror("Experiment", "Clock offset and track minutes must be numbers.")
-            return None
-        if not self.start.get().strip():
-            messagebox.showerror("Experiment", "Enter when the video started (YYYY-MM-DD HH:MM:SS).")
-            return None
-        self.save()
-        args = ["--log", rel(lg), "--video", rel(v), "--video-start", self.start.get().strip(),
-                "--clock-offset", self.offset.get() or "0", "--chance-left", self.chance.get().strip()]
-        if self.fmap.get().strip():
-            args += ["--feeder-map", self.fmap.get().strip()]
-        return args
-
-    def check(self, then=None):
-        args = self.common()
-        if args is None:
-            return
-        if self.source.get() == "video":
-            zd = Path(self.app.zones_dir.get() or DEFAULT_ZONES)
-            if not (zd / "tracking_zones.json").exists():
-                return messagebox.showerror("Experiment", "The zones folder has no tracking_zones.json (cups) - set the zones first.")
-            sd = self.schedule_dir()
-
-            def loaded():
-                try:
-                    self.trials = json.loads((sd / "trials.json").read_text())
-                except Exception:
-                    self.trials = []
-                    return messagebox.showerror("Experiment", "Finding the openings failed - see the messages below.")
-                self.show_estimate()
-                if then:
-                    then()
-            if then and (sd / "trials.json").exists():      # already found for this video
-                return loaded()
-            self.app.runner.run([["detect-feeders", "--", "--video", rel(self.app.video.get()), "--tracking-zones",
-                                  rel(zd / "tracking_zones.json"), "--output", rel(sd)]],
-                                "Finding feeder openings in the video (lid movement)", on_done=loaded)
-            return
-        js = RUNS / "_experiment_trials.json"
-        RUNS.mkdir(parents=True, exist_ok=True)
-
-        def done():
-            try:
-                self.trials = json.loads(js.read_text())
-            except Exception:
-                self.trials = []
-                return messagebox.showerror("Experiment", "The log could not be read - see the messages below.")
-            self.show_estimate()
-            if then:
-                then()
-        self.app.runner.run([["experiment-results", "--", *args, "--check", "--json", rel(js)]], "Reading the Raspberry Pi log", on_done=done)
-
-    def trial_steps(self) -> tuple[list[list[str]], int, int] | None:
-        """Tracking steps for the trials not yet tracked: (steps, already done, outside the video)."""
-        a, tt = self.app, self.app.track
-        v, ck, zd = a.video.get(), a.ckpt.get(), Path(a.zones_dir.get() or DEFAULT_ZONES)
-        extra = tt.setting_args()
-        if extra is None:
-            return None
-        info = vinfo(v)
-        length = info["seconds"] if info else float("inf")
-        before, after = float(self.before.get()) * 60, float(self.after_.get()) * 60
-        stem = Path(v).stem[:20].replace(" ", "_")
-        steps, skipped, outside = [], 0, 0
-        for t in self.trials:
-            if t.get("open_s") is None:
-                continue
-            s0 = (t["tap_s"] if t.get("tap_s") is not None else t["open_s"] - 60) - before
-            s1 = (t["close_s"] if t.get("close_s") is not None else t["open_s"] + 600) + after
-            if s1 <= 0 or s0 >= length:
-                outside += 1
-                continue
-            s0, s1 = max(0.0, s0), min(length, s1)
-            out = RUNS / f"exp_{stem}_trial{int(t['trial']):03d}"
-            if (out / "counts.csv").exists():
-                skipped += 1
-                continue
-            steps.append(["track-ants", "--", "--video", rel(v), "--checkpoint", rel(ck), "--output", rel(out),
-                          "--mask", rel(zd / "tray_mask.png"), "--zones", rel(zd / "nest_clearance.json"),
-                          "--areas", rel(zd / "areas.json"), "--tracking-zones", rel(zd / "tracking_zones.json"),
-                          "--start-seconds", f"{s0:.1f}", "--duration-seconds", f"{s1 - s0:.1f}", "--device", a.device.get(), *extra])
-        return steps, skipped, outside
-
-    def show_estimate(self):
-        try:
-            res = self.trial_steps()
-        except (ValueError, KeyError):
-            res = None
-        if not res:
-            return
-        steps, skipped, outside = res
-        mins = sum(float(_arg(st, "--duration-seconds", 0)) for st in steps) / 60
-        est = sum(estimate_step(self.app, st) or 0 for st in steps)
-        self.est_lbl.config(text=f"{len(self.trials)} trials in the log: {len(steps)} windows to track ({mins:.0f} min of video), "
-                                 f"{skipped} already tracked, {outside} outside this video. Estimated time: {fmt_dur(est)} "
-                                 f"{estimate_note(self.app)}. Make results: under a minute.")
-
-    def track_trials(self):
-        self.check(then=self._queue_tracking)
-
-    def _queue_tracking(self):
-        a = self.app
-        zd = Path(a.zones_dir.get() or DEFAULT_ZONES)
-        miss = zones_complete(zd)
-        if miss:
-            return messagebox.showerror("Experiment", f"Zones folder is missing: {', '.join(miss)}.")
-        if not Path(a.ckpt.get()).exists():
-            return messagebox.showerror("Experiment", "Model checkpoint not found (Track ants tab).")
-        res = self.trial_steps()
-        if res is None:
-            return
-        steps, skipped, outside = res
-        msg = f"{len(steps)} trial windows to track"
-        if skipped:
-            msg += f", {skipped} already done"
-        if outside:
-            msg += f", {outside} outside this video"
-        if not steps:
-            return messagebox.showinfo("Experiment", msg + ". Nothing to do - go on with 'Make results'.")
-        mins = sum(float(_arg(st, "--duration-seconds", 0)) for st in steps) / 60
-        est = sum(estimate_step(a, st) or 0 for st in steps)
-        if not messagebox.askyesno("Track trial windows", f"{msg} ({mins:.0f} min of video in total).\n\n"
-                                   f"Estimated time: {fmt_dur(est)} {estimate_note(a)}. Start?"):
-            return
-        a.runner.run(steps, f"Tracking {len(steps)} trial windows", on_done=lambda: messagebox.showinfo(
-            "Experiment", "Trial windows tracked. Next: 3  Make results."))
-
-    def results(self):
-        args = self.common()
-        if args is None:
-            return
-        if self.source.get() == "video" and not (self.schedule_dir() / "feeder_schedule.csv").exists():
-            return messagebox.showerror("Experiment", "Press '1  Find openings' first.")
-        v = self.app.video.get()
-        tr, sv = runs_for_video(v, "track"), runs_for_video(v, "survey")
-        if not tr and not sv:
-            return messagebox.showerror("Experiment", "No finished tracking or analysed survey runs of this video yet.\n"
-                                                      "Use '2  Track trial windows' (or run a survey) first.")
-        out = RUNS / f"experiment_{Path(v).stem[:30].replace(' ', '_')}"
-        cmd = ["experiment-results", "--", *args, "--before-min", self.before.get(), "--after-min", self.after_.get(),
-               "--output", rel(out)]
-        if tr:
-            cmd += ["--runs", *[rel(p) for p in tr]]
-        if sv:
-            cmd += ["--survey", *[rel(p) for p in sv]]
-        self.app.runner.run([cmd], f"Experiment results ({len(tr)} tracking runs, {len(sv)} surveys) -> {out.name}",
-                            on_done=lambda: self.app.show_results(out))
 
 
 # ------------------------------------------------------------------ Results tab
@@ -1481,9 +1403,8 @@ class App(tk.Tk):
         self.zones = ZonesTab(self.nb, self)
         self.track = TrackTab(self.nb, self)
         self.survey = SurveyTab(self.nb, self)
-        self.experiment = ExperimentTab(self.nb, self)
         self.results = ResultsTab(self.nb, self)
-        for tab, name in [(self.zones, "1  Zones"), (self.track, "2  Track ants"), (self.survey, "3  Whole-video survey"), (self.experiment, "4  Experiment"), (self.results, "5  Results")]:
+        for tab, name in [(self.zones, "1  Zones"), (self.track, "2  Track ants"), (self.survey, "3  Whole-video survey"), (self.results, "4  Results")]:
             self.nb.add(tab, text=name)
         bottom = ttk.Frame(self)
         bottom.pack(fill="x", side="bottom")

@@ -298,6 +298,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--feeder-map", default="", help="Pi feeder name = cup, e.g. '1=left,2=right' (left/right/A/B/L/R/1/2 work by default).")
     p.add_argument("--chance-left", default="", help="Chance (%%) that the LEFT feeder opens: '80', or per trial range '1-10:80, 11-20:20'.")
     p.add_argument("--runs", nargs="*", default=[], help="Tracking run folders.")
+    p.add_argument("--auto-runs", action="store_true",
+                   help="Also use every finished tracking run and analysed survey of --video found in FINAL/runs.")
     p.add_argument("--survey", nargs="*", default=[], help="Survey run folders (with analysis/).")
     p.add_argument("--feeders", default="feeder_left,feeder_right")
     p.add_argument("--before-min", type=float, default=5.0)
@@ -381,6 +383,19 @@ def main() -> None:
 
     ser = Series(feeders)
     video_name = Path(a.video).name if a.video else None
+    if a.auto_runs and video_name:
+        for d in sorted(Path("FINAL/runs").glob("*")):
+            try:
+                if (d / "track_manifest.json").exists() and (d / "counts.csv").exists() and \
+                        Path(json.loads((d / "track_manifest.json").read_text()).get("video", "")).name == video_name:
+                    if str(d) not in a.runs:
+                        a.runs.append(str(d))
+                elif (d / "survey_manifest.json").exists() and (d / "analysis" / "per_frame.csv").exists() and \
+                        Path(json.loads((d / "survey_manifest.json").read_text()).get("video", "")).name == video_name:
+                    if str(d) not in a.survey:
+                        a.survey.append(str(d))
+            except (OSError, ValueError):
+                pass
     for r in a.runs:
         run = Path(r)
         if not (run / "track_manifest.json").exists():
