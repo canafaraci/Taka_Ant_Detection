@@ -99,6 +99,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--static-fraction", type=float, default=0.8, help="...'nearly every' = this fraction of full searches.")
     p.add_argument("--feeder-min-seconds", type=float, default=3.0,
                    help="An ant must stay out of sight in a cup this long to count as going in (shorter = missed at the rim).")
+    p.add_argument("--exit-move", type=float, default=20.0,
+                   help="px an ant must move after coming out of a cup before the exit counts; one that vanishes at the rim "
+                        "first never left (stops flickering rim marks from making visits).")
     p.add_argument("--nest-grace", type=float, default=10.0, help="s: an ID that just entered the nest and pops out again keeps its ID.")
     p.add_argument("--orphan-seconds", type=float, default=1.5, help="An unexplained detection must be followed this long before it becomes an ID.")
     p.add_argument("--orphan-move", type=float, default=20.0, help="px it must move (still specks never qualify).")
@@ -180,6 +183,7 @@ class Ant:
     merge_v: tuple = (0.0, 0.0)
     merge_frame: int = 0
     merge_pinned: bool = False
+    exit_pending: dict | None = None  # came out of a cup but has not moved away yet (see --exit-move)
 
 
 def dist(a, b) -> float:
@@ -304,7 +308,7 @@ class ConservedTracker:
                     took_det[vis[i].tid] = j
         # 1b. dead objects: a leftover detection on their exact spot is the dead object itself. It never moves,
         #     never changes ID, and never takes a detection a live ant could use.
-        for t in self.ants.values():
+        for t in list(self.ants.values()):
             if t.state != "dead":
                 continue
             near = [j for j in range(len(D)) if j not in used and dist(t.anchor, (D[j]["x"], D[j]["y"])) <= 10]
@@ -343,6 +347,11 @@ class ConservedTracker:
                 t.x, t.y, t.box, t.last_seen = partner.x, partner.y, partner.box, f
                 self.ev(f, "merged", t.tid, t.x, t.y, f"with {partner.tid}")
                 continue
+            if t.missed >= self.lost_after and t.exit_pending:
+                if self.feeder_at(t.x, t.y, "exit_radius") == t.exit_pending["fid"]:
+                    self.cancel_exit(f, t, "vanished at the rim before moving away")
+                    continue
+                self.confirm_exit(t)
             if t.missed >= self.lost_after:
                 fid = self.feeder_at(t.x, t.y, "hide_radius")
                 if fid:
@@ -414,19 +423,18 @@ class ConservedTracker:
                     # back within --feeder-min-seconds: the ant was only missed by the detector at the rim
                     self.ev(f, "brief_hide_ignored", tid, d["x"], d["y"], f"{fid} {(f - v['enter_frame']) / self.fps:.1f}s")
                     continue
-                if v:
-                    v.update(track_id_out=tid, exit_frame=f)
-                    self.close_visit(v)
-                self.ev(f, "out_of_feeder", tid, d["x"], d["y"], fid)
+                # provisional until it has moved --exit-move px (a mark at the rim that flickers never moves)
+                t.exit_pending = dict(fid=fid, frame=f, x=d["x"], y=d["y"], visit=v, inside=len(self.queue[fid]))
+                continue
             elif d["s"] >= a.birth_threshold and not any(t.state == "lost" and dist((t.x, t.y), (d["x"], d["y"])) < 200
                                                          for t in self.ants.values()):
+                # provisional too: a mark at the rim must not become an ant 'inside the cup'
                 t = self.new_ant(f, d, f"from_{fid}")
-                self.ev(f, "born", t.tid, d["x"], d["y"], t.born + " (inside before tracking started)")
+                self.ev(f, "born", t.tid, d["x"], d["y"], t.born + " (inside before tracking started; counts once it moves away)")
+                t.exit_pending = dict(fid=fid, frame=f, x=d["x"], y=d["y"], visit=None, inside=len(self.queue[fid]), birth=True)
             else:
                 rest.append(j)
                 continue
-            self.feeder_events.append(dict(frame=f, t_sec=round(f / self.fps, 2), feeder=fid, event="out",
-                                           track_id=t.tid, ants_inside=len(self.queue[fid])))
         free = rest
         # 3d. re-find lost IDs (radius grows with time lost)
         lost = [t for t in self.ants.values() if t.state == "lost"]
@@ -515,11 +523,50 @@ class ConservedTracker:
                                                ants_inside=sum(not w.get("pending") for w in self.open_visit.values()
                                                                if w["feeder"] == v["feeder"])))
 
-        # 5. dead / debris after a long stillness
+        # 4b. exits: confirmed once the ant has moved away from where it came out (or left the cup area)
         for t in self.ants.values():
+            p = t.exit_pending
+            if p and t.state in ("active", "merged") and (dist((t.x, t.y), (p["x"], p["y"])) >= a.exit_move
+                                                          or self.feeder_at(t.x, t.y, "exit_radius") != p["fid"]):
+                self.confirm_exit(t)
+
+        # 5. dead / debris after a long stillness
+        for t in list(self.ants.values()):
+            if t.state == "active" and t.exit_pending and f - t.still_since >= self.dead_frames:
+                self.cancel_exit(f, t, "never moved away from the rim")
+                continue
             if t.state == "active" and f - t.still_since >= self.dead_frames:
                 t.state = "dead"
                 self.ev(f, "marked_dead", t.tid, t.x, t.y, f"still {(f - t.still_since) / self.fps / 60:.1f} min")
+
+    def confirm_exit(self, t: Ant) -> None:
+        p, t.exit_pending = t.exit_pending, None
+        v = p["visit"]
+        if v:
+            v.update(track_id_out=t.tid, exit_frame=p["frame"])
+            self.close_visit(v)
+        self.ev(p["frame"], "out_of_feeder", t.tid, p["x"], p["y"], p["fid"])
+        self.feeder_events.append(dict(frame=p["frame"], t_sec=round(p["frame"] / self.fps, 2), feeder=p["fid"], event="out",
+                                       track_id=t.tid, ants_inside=p["inside"]))
+
+    def cancel_exit(self, f, t: Ant, why: str) -> None:
+        """It never really left: back to the front of the cup's queue, the visit goes on.
+        A new ID from a cup that never moved away was not an ant (e.g. a mark on the rim): it is removed."""
+        p, t.exit_pending = t.exit_pending, None
+        if p.get("birth"):
+            self.ants.pop(t.tid, None)
+            for m in self.ants.values():
+                if m.partner == t.tid:
+                    m.partner = 0
+                    if m.state == "merged":
+                        m.state = "active"
+            self.ev(f, "birth_cancelled", t.tid, t.x, t.y, f"{p['fid']}: {why}")
+            return
+        t.state, t.feeder, t.partner = "feeder", p["fid"], 0
+        self.queue[p["fid"]].appendleft(t.tid)
+        if p["visit"]:
+            self.open_visit[t.tid] = p["visit"]
+        self.ev(f, "exit_cancelled", t.tid, t.x, t.y, f"{p['fid']}: {why}")
 
     def mark_static(self, f, x, y):
         """A fixed mark was found at (x, y): the ID sitting on it (if any) is dead; a pending feeder entry by it is dropped."""
@@ -529,6 +576,9 @@ class ConservedTracker:
                 if best is None or dist((t.x, t.y), (x, y)) < dist((best.x, best.y), (x, y)):
                     best = t
         if best is None:
+            return
+        if best.exit_pending:
+            self.cancel_exit(f, best, "fixed mark at the rim")
             return
         if best.state == "feeder":
             q = self.queue.get(best.feeder)
@@ -554,7 +604,8 @@ class StaticSpots:
     """Fixed marks that look like ants (debris on the floor or on a cup rim, dead ants).
 
     Counted on full searches only: a spot (8 px cell, with its neighbours) found in at least `fraction` of the
-    full searches of the last `minutes` becomes static. Static spots are ignored for the rest of the run, and an
+    full searches of the last `minutes` becomes static. Static spots are ignored (until the spot is found in under
+    20 % of the searches of the last ~minute, e.g. a resting ant walked off), and an
     ID sitting on one is marked dead. This catches marks the 5-minute dead rule misses because the detector
     keeps losing them (e.g. a mark on a cup rim that would otherwise 'go into the feeder' again and again)."""
 
@@ -563,6 +614,7 @@ class StaticSpots:
         self.hits: dict[tuple, deque] = defaultdict(deque)
         self.n_sweeps = 0
         self.static: set[tuple] = set()
+        self.released: list[tuple] = []
 
     def key(self, x, y):
         return int(x // self.cell), int(y // self.cell)
@@ -578,6 +630,12 @@ class StaticSpots:
         for k in seen:
             self.hits[k].append(self.n_sweeps)
         new = []
+        recent = max(5, self.sweeps // 5)              # ~1 min with the defaults
+        for k in list(self.static):                   # a mark that is gone (an ant resting at a cup walked off) is released
+            q = self.hits.get(k, ())
+            if self.n_sweeps >= recent and sum(1 for h in q if h > self.n_sweeps - recent) < 0.2 * recent:
+                self.static.discard(k)
+                self.released.append(((k[0] + 0.5) * self.cell, (k[1] + 0.5) * self.cell))
         for k in list(self.hits):
             q = self.hits[k]
             while q and q[0] <= self.n_sweeps - self.sweeps:
@@ -719,6 +777,10 @@ def main() -> None:
             if sweep:
                 for sx, sy in static.add_sweep([((b_[0] + b_[2]) / 2, (b_[1] + b_[3]) / 2) for b_, _ in dets]):
                     tr.mark_static(vf, sx, sy)
+                gone = {(round(x / 24), round(y / 24)): (x, y) for x, y in static.released}
+                for gx, gy in gone.values():
+                    tr.ev(vf, "fixed_mark_gone", 0, gx, gy, "no longer found: detections here count again")
+                static.released.clear()
             dets = [(b_, s_) for b_, s_ in dets if not static.is_static((b_[0] + b_[2]) / 2, (b_[1] + b_[3]) / 2)]
             tr.update(vf, dets, first_frame=(n == 0))
             for t in tr.ants.values():
@@ -790,6 +852,10 @@ def main() -> None:
                       f"sweep {1000 * t_sweep / max(n_sweep, 1):.0f} ms  local {1000 * t_local / max(n - n_sweep, 1):.0f} ms", flush=True)
     if writer is not None:
         writer.release()
+    for t in tr.ants.values():                              # came out at the very end without moving away: still inside
+        if t.exit_pending and t.exit_pending["visit"]:
+            tr.open_visit[t.tid] = t.exit_pending["visit"]
+            t.exit_pending = None
     for v in list(tr.open_visit.values()):                  # still inside when the clip ends
         if not v.get("pending"):
             tr.close_visit(dict(v, track_id_out="", exit_frame=""))
@@ -805,7 +871,16 @@ def main() -> None:
     write_csv(out / "feeder_events.csv", tr.feeder_events, ["frame", "t_sec", "feeder", "event", "track_id", "ants_inside"])
     # objects marked dead later (debris, dead ants) were counted as ants before their 5 minutes were up:
     # add a corrected count that leaves them out from the start
-    dead_ids = {str(t.tid) for t in tr.ants.values() if t.state == "dead"}
+    # ...but only objects that never moved: a real ant marked dead late (e.g. resting 5 min) counts until then
+    dead_all = {str(t.tid) for t in tr.ants.values() if t.state == "dead"}
+    box: dict[str, list] = {}
+    with (out / "tracks.csv").open() as fh:
+        for r in csv.DictReader(fh):
+            if r["track_id"] in dead_all and r["observed"] == "1" and r["state"] == "active":
+                x, y = float(r["cx"]), float(r["cy"])
+                b = box.setdefault(r["track_id"], [x, y, x, y])
+                b[0], b[1], b[2], b[3] = min(b[0], x), min(b[1], y), max(b[2], x), max(b[3], y)
+    dead_ids = {i for i in dead_all if i not in box or (box[i][2] - box[i][0] <= 40 and box[i][3] - box[i][1] <= 40)}
     want = {r["frame"] for r in count_rows}
     per_frame: dict[int, int] = defaultdict(int)
     with (out / "tracks.csv").open() as fh:

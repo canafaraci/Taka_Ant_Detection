@@ -48,6 +48,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
+from collections import defaultdict
 
 # ------------------------------------------------------------------ Pi log
 
@@ -207,6 +208,7 @@ class Series:
         self.entries: dict[str, list[float]] = {f: [] for f in feeders}
         self.exits: dict[str, list[float]] = {f: [] for f in feeders}
         self.track_spans: list[tuple[float, float, str]] = []
+        self.visits: list[dict] = []
 
     def add_tracking(self, run: Path) -> None:
         man = json.loads((run / "track_manifest.json").read_text())
@@ -237,6 +239,10 @@ class Series:
                 if f"in_{f}" in r:
                     self.inside[f][sec] = float(r[f"in_{f}"])
             self.tray[sec] = float(r.get("ants_on_tray_excl_dead_objects") or r["ants_on_tray"])
+        for v in read_csv(run / "feeder_visits.csv"):
+            if v.get("enter_sec") not in ("", None) and v["feeder"] in self.entries and not taken(float(v["enter_sec"])):
+                self.visits.append(dict(run=run.name, feeder=v["feeder"], enter_sec=float(v["enter_sec"]),
+                                        exit_sec=v.get("exit_sec", ""), duration_sec=v.get("duration_sec", "")))
         for e in read_csv(run / "feeder_events.csv"):
             if e["feeder"] in self.entries and not taken(float(e["t_sec"])):
                 (self.entries if e["event"] == "in" else self.exits)[e["feeder"]].append(float(e["t_sec"]))
@@ -282,7 +288,10 @@ class Series:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--log", required=True, help="Raspberry Pi feeder log (text or CSV).")
+    p.add_argument("--log", help="Raspberry Pi feeder log (text or CSV).")
+    p.add_argument("--schedule", help="feeder_schedule.csv from detect-feeders (openings found from the lid movement in the video); "
+                                      "use instead of --log.")
+    p.add_argument("--tap-before-s", type=float, default=60.0, help="With --schedule: the tap comes this long before the opening.")
     p.add_argument("--video", help="The recording (used for its start time and to check runs belong to it).")
     p.add_argument("--video-start", help="Camera clock at the first frame, e.g. '2026-11-07 02:20:04' (default: from the file name).")
     p.add_argument("--clock-offset", type=float, default=0.0, help="Seconds the Pi clock is ahead of the camera clock.")
@@ -302,6 +311,10 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def vt_(t, start, offset):
+    return None if t is None else (t - start).total_seconds() - offset
+
+
 def share(a: float, b: float) -> float:
     return a / (a + b) if (a + b) > 0 and not (np.isnan(a) or np.isnan(b)) else np.nan
 
@@ -315,26 +328,38 @@ def main() -> None:
     import csv as _csv
     fmap = parse_feeder_map(a.feeder_map)
     feeders = [f.strip() for f in a.feeders.split(",") if f.strip()]
-    events = read_log(Path(a.log), fmap)
-    if not events:
-        raise SystemExit("No events found in the log. Each line needs a date+time and the word tap, open or close.")
-    trials = build_trials(events)
-    start = (datetime.fromisoformat(a.video_start.strip().replace("_", " ")) if a.video_start
-             else video_start_from_name(a.video or ""))
-    if start is None:
-        raise SystemExit("Video start time unknown: the file name has no date/time - give --video-start 'YYYY-MM-DD HH:MM:SS'.")
-    vt = lambda t: None if t is None else (t - start).total_seconds() - a.clock_offset  # noqa: E731
-    chance = parse_conditions(a.chance_left, len(trials))
-    if not chance and any(t.chance_logged is not None for t in trials):
-        print("[experiment] chances found in the log are listed as chance_logged; give --chance-left to use them.", flush=True)
-
-    print(f"[experiment] log: {len(events)} events -> {len(trials)} trials; video start {start}; Pi clock offset {a.clock_offset:g} s",
-          flush=True)
+    if not a.log and not a.schedule:
+        raise SystemExit("Give --log (Raspberry Pi log) or --schedule (feeder openings found in the video).")
+    events, start = [], None
     rows = []
-    for t in trials:
-        rows.append(dict(trial=t.n, tap=t.tap, open=t.open, close=t.close, feeder=t.feeder,
-                         tap_s=vt(t.tap), open_s=vt(t.open), close_s=vt(t.close),
-                         chance_left=chance.get(t.n), chance_logged=t.chance_logged, notes="; ".join(t.notes)))
+    if a.schedule:
+        sched = read_csv(Path(a.schedule))
+        chance = parse_conditions(a.chance_left, len(sched))
+        for r in sched:
+            o, c = float(r["open_s"]), float(r["close_s"])
+            rows.append(dict(trial=int(r["trial"]), tap=None, open=None, close=None, feeder=r["feeder"],
+                             tap_s=max(o - a.tap_before_s, 0.0), open_s=o, close_s=c, chance_left=chance.get(int(r["trial"])),
+                             chance_logged=None, notes=r.get("note", "")))
+        print(f"[experiment] feeder openings from the video (lid movement): {len(rows)} trials", flush=True)
+    else:
+        events = read_log(Path(a.log), fmap)
+        if not events:
+            raise SystemExit("No events found in the log. Each line needs a date+time and the word tap, open or close.")
+        trials = build_trials(events)
+        start = (datetime.fromisoformat(a.video_start.strip().replace("_", " ")) if a.video_start
+                 else video_start_from_name(a.video or ""))
+        if start is None:
+            raise SystemExit("Video start time unknown: the file name has no date/time - give --video-start 'YYYY-MM-DD HH:MM:SS'.")
+        chance = parse_conditions(a.chance_left, len(trials))
+        if not chance and any(t.chance_logged is not None for t in trials):
+            print("[experiment] chances found in the log are listed as chance_logged; give --chance-left to use them.", flush=True)
+        print(f"[experiment] log: {len(events)} events -> {len(trials)} trials; video start {start}; Pi clock offset {a.clock_offset:g} s",
+              flush=True)
+        for t in trials:
+            rows.append(dict(trial=t.n, tap=t.tap, open=t.open, close=t.close, feeder=t.feeder,
+                             tap_s=vt_(t.tap, start, a.clock_offset), open_s=vt_(t.open, start, a.clock_offset),
+                             close_s=vt_(t.close, start, a.clock_offset),
+                             chance_left=chance.get(t.n), chance_logged=t.chance_logged, notes="; ".join(t.notes)))
     for r in rows:
         print(f"  trial {r['trial']:>3}: tap {r['tap'] or '-'}  open {r['open'] or '-'}  {r['feeder'] or '?':<13} close {r['close'] or '-'}"
               f"   video {fmt_t(r['open_s'])}{'   ' + r['notes'] if r['notes'] else ''}", flush=True)
@@ -344,13 +369,15 @@ def main() -> None:
                                                 for r in rows], indent=1))
         return
 
-    out = Path(a.output) if a.output else Path("FINAL/runs") / f"experiment_{Path(a.video or a.log).stem[:30].replace(' ', '_')}"
+    out = Path(a.output) if a.output else Path("FINAL/runs") / f"experiment_{Path(a.video or a.log or a.schedule).stem[:30].replace(' ', '_')}"
     out.mkdir(parents=True, exist_ok=True)
-    with (out / "log_events.csv").open("w", newline="") as fh:
-        w = _csv.writer(fh)
-        w.writerow(["line", "time", "video_sec", "event", "feeder", "feeder_token", "chance_logged", "text"])
-        for e in events:
-            w.writerow([e["line"], e["time"], fmt(vt(e["time"]), 1), e["event"], e["feeder"], e["feeder_token"], e["chance_logged"] or "", e["text"]])
+    if events:
+        with (out / "log_events.csv").open("w", newline="") as fh:
+            w = _csv.writer(fh)
+            w.writerow(["line", "time", "video_sec", "event", "feeder", "feeder_token", "chance_logged", "text"])
+            for e in events:
+                w.writerow([e["line"], e["time"], fmt(vt_(e["time"], start, a.clock_offset), 1), e["event"], e["feeder"],
+                            e["feeder_token"], e["chance_logged"] or "", e["text"]])
 
     ser = Series(feeders)
     video_name = Path(a.video).name if a.video else None
@@ -373,6 +400,30 @@ def main() -> None:
         print(f"[experiment] survey {Path(r).name}", flush=True)
     if not ser.src:
         raise SystemExit("No tracking or survey data for this video - track the trial windows or run a survey first.")
+
+    # ---- openings whose feeder is unknown (no lid movement found): the cup the ants went into while it was open
+    for r in rows:
+        if r["open_s"] is None or r["feeder"] in feeders:
+            continue
+        o, c = r["open_s"], r["close_s"] if r["close_s"] is not None else r["open_s"] + 600
+        ent = {f: sum(o <= t < c for t in ser.entries[f]) for f in feeders}
+        tracked = any(ser.src.get(s_) == "tracking" for s_ in range(int(o), int(c)))
+        if tracked and sum(ent.values()) and max(ent.values()) >= 2 * min(ent.values()) + 2:
+            r["feeder"] = max(ent, key=ent.get)
+            r["notes"] = (r["notes"] + "; " if r["notes"] else "") + f"feeder decided from ant entries {ent}"
+
+    # ---- visits: only entries into a cup while that cup was open count as feeder visits
+    open_periods = [(r["feeder"], r["open_s"], r["close_s"] if r["close_s"] is not None else r["open_s"] + 600, r["trial"])
+                    for r in rows if r["open_s"] is not None and r["feeder"] in feeders]
+    vis_rows = []
+    for v in ser.visits:
+        tr_ = next((n for f_, o_, c_, n in open_periods if f_ == v["feeder"] and o_ - 5 <= v["enter_sec"] < c_), None)
+        vis_rows.append(dict(v, counted="visit (feeder open)" if tr_ is not None else "hidden at a closed cup", trial=tr_ or ""))
+    write(out / "visits_labeled.csv", vis_rows)
+    visits_by_trial = defaultdict(int)
+    for v in vis_rows:
+        if v["trial"] != "":
+            visits_by_trial[v["trial"]] += 1
 
     # ---- per trial x window x feeder
     win_rows, trial_out = [], []
@@ -413,6 +464,7 @@ def main() -> None:
             ants_inside_opened=fmt(res[("open", r["feeder"])]["inside_mean"]) if r["feeder"] in feeders else "",
             entries_opened=fmt(res[("open", r["feeder"])]["entries"]) if r["feeder"] in feeders else "",
             entries_closed=fmt(res[("open", other)]["entries"]) if other else "",
+            visits_open=visits_by_trial.get(r["trial"], 0) if res[("open", L)]["source"] == "tracking" else "",
             first_entry_s=fmt(ent_open[0] - o, 1) if ent_open and res[("open", r["feeder"])]["source"] == "tracking" else "",
             ants_on_tray_open=fmt(np.mean([ser.tray[s] for s in range(int(o), int(cl)) if s in ser.tray])
                                   if any(s in ser.tray for s in range(int(o), int(cl))) else np.nan),
@@ -484,7 +536,10 @@ def main() -> None:
     marks = dict(tap=float(np.median(rel_tap)) / 60 if rel_tap else None, close=float(np.median(rel_close)) / 60 if rel_close else None)
     plots(out, trial_out, peri_rows, pts, match, feeders, marks)
     n_cov = sum(t["source_open"] != "" for t in trial_out)
-    summary = dict(log=str(a.log), video=a.video, video_start=str(start), clock_offset_s=a.clock_offset, trials=len(rows),
+    vis_open = {f: sum(v["feeder"] == f and v["trial"] != "" for v in vis_rows) for f in feeders}
+    vis_closed = {f: sum(v["feeder"] == f and v["trial"] == "" for v in vis_rows) for f in feeders}
+    summary = dict(source="lid movement in the video" if a.schedule else "Raspberry Pi log", visits_open=vis_open,
+                   hidden_at_closed_cup=vis_closed, log=str(a.log or a.schedule), video=a.video, video_start=str(start), clock_offset_s=a.clock_offset, trials=len(rows),
                    trials_with_opening=len(trial_out), trials_with_data=n_cov,
                    opened={f: sum(t["opened"] == f for t in trial_out) for f in feeders},
                    tracking_runs=[n for *_, n in ser.track_spans], survey_runs=[Path(s).name for s in a.survey],
@@ -567,9 +622,14 @@ def plots(out: Path, trials: list[dict], peri: list[dict], pts, match, feeders, 
 
 def report(out: Path, s: dict, trials: list[dict]) -> None:
     L = [f"Experiment results - {Path(s['video'] or '').name}", "",
-         f"Log: {s['trials']} trials, {s['trials_with_opening']} with an opening; {s['trials_with_data']} have video data "
+         f"Feeder openings from: {s['source']}. {s['trials']} trials, {s['trials_with_opening']} with an opening; "
+         f"{s['trials_with_data']} have video data "
          f"(tracking runs: {len(s['tracking_runs'])}, surveys: {len(s['survey_runs'])}).",
-         "Opened: " + ", ".join(f"{k.replace('feeder_', '')} {v}" for k, v in s["opened"].items()) + "."]
+         "Opened: " + ", ".join(f"{k.replace('feeder_', '')} {v}" for k, v in s["opened"].items()) + ".",
+         "Feeder visits (going into a cup while it was open): " + ", ".join(f"{k.replace('feeder_', '')} {v}" for k, v in
+                                                                            s["visits_open"].items())
+         + ".  Hidden at a closed cup (not counted as visits): " + ", ".join(f"{k.replace('feeder_', '')} {v}" for k, v in
+                                                                               s["hidden_at_closed_cup"].items()) + "."]
     d = lambda v: "-" if v in ("", None) else v  # noqa: E731
     for c in s["conditions"]:
         L.append(f"Chance left {c['chance_left'] if c['chance_left'] not in ('', None) else '(not given)'}: {c['trials']} trials "
@@ -583,7 +643,7 @@ def report(out: Path, s: dict, trials: list[dict]) -> None:
         L.append(f"Matching law: sensitivity s = {m['sensitivity_s']} (1 = matching, < 1 under-, > 1 over-matching), "
                  f"bias log b = {m['bias_log_b']} (> 0 = left bias).")
     if s["problems"]:
-        L += ["", "Check these log entries:"] + [f"  {p}" for p in s["problems"]]
+        L += ["", "Check these trials:"] + [f"  {p}" for p in s["problems"]]
     (out / "report.txt").write_text("\n".join(L) + "\n")
     print("\n".join(L), flush=True)
 
