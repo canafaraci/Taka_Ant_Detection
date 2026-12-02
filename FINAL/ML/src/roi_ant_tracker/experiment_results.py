@@ -396,6 +396,12 @@ def main() -> None:
                         a.survey.append(str(d))
             except (OSError, ValueError):
                 pass
+    # where runs overlap, the run added first wins: put the newest first, so old test runs made with an
+    # earlier tracker version never replace a newer run of the same stretch
+    def _age(r):
+        c = Path(r) / "counts.csv"
+        return c.stat().st_mtime if c.exists() else 0.0
+    a.runs = sorted(dict.fromkeys(a.runs), key=_age, reverse=True)
     for r in a.runs:
         run = Path(r)
         if not (run / "track_manifest.json").exists():
@@ -434,6 +440,26 @@ def main() -> None:
     for v in ser.visits:
         tr_ = next((n for f_, o_, c_, n in open_periods if f_ == v["feeder"] and o_ - 5 <= v["enter_sec"] < c_), None)
         vis_rows.append(dict(v, counted="visit (feeder open)" if tr_ is not None else "hidden at a closed cup", trial=tr_ or ""))
+    # every entry also gets the feeding period whose window it falls in (tap - before .. close + after)
+    win_of = []
+    for r in rows:
+        if r["open_s"] is None:
+            continue
+        tap = r["tap_s"] if r["tap_s"] is not None else r["open_s"] - 60
+        cl = r["close_s"] if r["close_s"] is not None else r["open_s"] + 600
+        win_of.append((r["trial"], tap - a.before_min * 60, cl + a.after_min * 60, r["open_s"], cl, r["feeder"]))
+    for v in vis_rows:
+        w = next((w for w in win_of if w[1] <= v["enter_sec"] < w[2]), None)
+        v["period"] = w[0] if w else ""
+        v["phase"] = ("" if not w else "before opening" if v["enter_sec"] < w[3] else "while open" if v["enter_sec"] < w[4]
+                      else "after closing")
+        v["min_after_opening"] = round((v["enter_sec"] - w[3]) / 60, 2) if w else ""
+        v["enter_time"] = fmt_t(v["enter_sec"])
+        v["exit_time"] = fmt_t(float(v["exit_sec"])) if v.get("exit_sec") not in ("", None) else ""
+    vis_rows.sort(key=lambda v: v["enter_sec"])
+    cols = ["period", "feeder", "counted", "phase", "enter_time", "exit_time", "duration_sec", "min_after_opening",
+            "enter_sec", "exit_sec", "trial", "run"]
+    vis_rows = [{k: v.get(k, "") for k in cols} for v in vis_rows]
     write(out / "visits_labeled.csv", vis_rows)
     visits_by_trial = defaultdict(int)
     for v in vis_rows:
@@ -487,6 +513,22 @@ def main() -> None:
             if prev in feeders else "",
             notes=r["notes"]))
     write(out / "trials.csv", trial_out)
+    # one easy table per feeding period, in time order
+    per = []
+    for t in trial_out:
+        n = t["trial"]
+        mine = [v for v in vis_rows if v["period"] == n]
+        cnt = lambda f, lab: sum(v["feeder"] == f and v["counted"].startswith(lab) for v in mine)  # noqa: E731
+        per.append(dict(period=n, opens=fmt_t(float(t["open_s"])) if t["open_s"] != "" else "",
+                        closes=fmt_t(float(t["close_s"])) if t["close_s"] != "" else "", opened=t["opened"].replace("feeder_", ""),
+                        visits_left=cnt("feeder_left", "visit") if t["source_open"] == "tracking" else "",
+                        visits_right=cnt("feeder_right", "visit") if t["source_open"] == "tracking" else "",
+                        hidden_closed_left=cnt("feeder_left", "hidden") if t["source_open"] == "tracking" else "",
+                        hidden_closed_right=cnt("feeder_right", "hidden") if t["source_open"] == "tracking" else "",
+                        first_entry_s=t["first_entry_s"], ants_inside_opened=t["ants_inside_opened"],
+                        share_at_opened=t["share_at_opened_open"], share_left_before_opening=t["share_left_cue"],
+                        ants_on_tray=t["ants_on_tray_open"], data=t["source_open"] or "none", notes=t["notes"]))
+    write(out / "feeding_periods.csv", per)
     write(out / "trial_windows.csv", win_rows)
 
     # ---- per chance setting

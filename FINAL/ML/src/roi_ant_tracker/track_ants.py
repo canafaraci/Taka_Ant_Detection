@@ -77,6 +77,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--sweep-seconds", type=float, default=2.0, help="Time between full-tray detections.")
     p.add_argument("--track-fps", type=float, default=0.0,
                    help="Frames per second to track (0 = every frame). E.g. 7.5 on 15 fps video uses every 2nd frame, ~2x faster.")
+    p.add_argument("--search", choices=["full", "motion"], default="full",
+                   help="Between the full searches every --full-search-seconds, 'motion' searches only the parts of the tray where "
+                        "something moved since the last search (and around lost ants). Much faster when most of the tray is still.")
+    p.add_argument("--full-search-seconds", type=float, default=30.0, help="With --search motion: search the whole tray this often.")
+    p.add_argument("--motion-diff", type=float, default=12.0, help="Grey-level change that counts as movement (on a 1/8 size image).")
+    p.add_argument("--dense-min", type=int, default=3,
+                   help="Where this many tracked ants are close together, check one tile around them instead of one crop each "
+                        "(cheaper with a big colony). 0 = always one crop per ant.")
+    p.add_argument("--still-check-seconds", type=float, default=0.0,
+                   help="Ants that have been still for --pin-seconds are checked only this often (0 = every frame). "
+                        "With a big colony most ants rest, so this saves much of the work; a resting ant that starts to walk "
+                        "is picked up at the next check.")
     p.add_argument("--crop", type=int, default=128)
     p.add_argument("--scale", type=float, default=2.4)
     p.add_argument("--score-threshold", type=float, default=0.3)
@@ -120,6 +132,66 @@ def build_parser() -> argparse.ArgumentParser:
 def set_scale(model, size: int) -> None:
     model.transform.min_size = (int(size),)
     model.transform.max_size = max(int(size), 1333)
+
+
+def dense_tiles(centers, origins, tile: int, crop: int, min_count: int):
+    """Pick tiles that each hold >= min_count of the centres (with room for the crop around them); the rest stay crops.
+    A tile costs about as much as ~3 crops but covers ~6x the area, so busy spots are cheaper as tiles."""
+    if min_count <= 0 or len(centers) < min_count or not origins:
+        return [], list(centers)
+    C = np.asarray(centers, dtype=np.float32)
+    O = np.asarray(origins, dtype=np.float32)
+    m = crop / 2
+    inside = ((C[None, :, 0] >= O[:, None, 0] + m) & (C[None, :, 0] <= O[:, None, 0] + tile - m) &
+              (C[None, :, 1] >= O[:, None, 1] + m) & (C[None, :, 1] <= O[:, None, 1] + tile - m))
+    alive = np.ones(len(C), bool)
+    chosen = []
+    while True:
+        counts = (inside & alive[None, :]).sum(1)
+        j = int(np.argmax(counts))
+        if counts[j] < min_count:
+            break
+        chosen.append(tuple(int(v) for v in origins[j]))
+        alive &= ~inside[j]
+    return chosen, [tuple(c) for c in C[alive]]
+
+
+def detect_local(model, device, frame, centers, origins, a, tile_size):
+    """Check around known ants: tiles where they are crowded, crops elsewhere."""
+    tiles, rest = dense_tiles(centers, origins, a.tile, a.crop, a.dense_min)
+    bs, ss = [], []
+    if tiles:
+        set_scale(model, tile_size)
+        b, s, _ = detect_frame(model, device, frame, tiles, {o: True for o in tiles}, a.tile, 0, a.batch, a.score_threshold, a.nms_iou)
+        bs.append(b); ss.append(s)
+    if rest:
+        b, s, _ = detect_crops(model, device, frame, rest, a.crop, a.scale, a.batch, a.score_threshold)
+        bs.append(b); ss.append(s)
+    return merge_dets(bs, ss, a.nms_iou)
+
+
+def merge_dets(bs, ss, iou):
+    bs = [b for b in bs if len(b)]
+    ss = [s for s in ss if len(s)]
+    if not bs:
+        return np.zeros((0, 4)), np.zeros(0)
+    if len(bs) == 1:
+        return np.asarray(bs[0]), np.asarray(ss[0])
+    b = torch.as_tensor(np.concatenate([np.asarray(x, dtype=np.float32) for x in bs]))
+    s = torch.as_tensor(np.concatenate([np.asarray(x, dtype=np.float32) for x in ss]))
+    k = nms(b, s, iou)
+    return b[k].numpy(), s[k].numpy()
+
+
+def motion_tiles(small, prev_small, origins, tile: int, k: int, thr: float, extra_points, extra_r: float):
+    """Tiles with movement since the last search, plus tiles near extra points (lost ants, candidates)."""
+    moved = cv2.dilate((cv2.absdiff(small, prev_small) > thr).astype(np.uint8), np.ones((3, 3), np.uint8))
+    out = []
+    for (x, y) in origins:
+        if moved[y // k:(y + tile) // k + 1, x // k:(x + tile) // k + 1].any() or \
+                any(x - extra_r <= px <= x + tile + extra_r and y - extra_r <= py <= y + tile + extra_r for px, py in extra_points):
+            out.append((x, y))
+    return out
 
 
 def detect_crops(model, device, frame, centers, crop, scale, batch, thr):
@@ -278,7 +350,8 @@ class ConservedTracker:
         return t.state == "dead" or (f - t.still_since >= self.pin_frames and t.missed <= 2)
 
     # -- one frame
-    def update(self, f, dets, first_frame):
+    def update(self, f, dets, first_frame, skip=frozenset()):
+        """skip: IDs of still ants that were not looked at in this frame (see --still-check-seconds); not 'missed'."""
         a = self.a
         self._frame = f
         D = [dict(x=(b[0] + b[2]) / 2, y=(b[1] + b[3]) / 2, box=tuple(map(float, b)), s=float(s)) for b, s in dets]
@@ -328,7 +401,7 @@ class ConservedTracker:
                 else:                                  # partner vanished too: treat like a missed ant
                     t.state, t.missed = "active", self.lost_after
         for t in vis:
-            if t.tid in matched_ids:
+            if t.tid in matched_ids or t.tid in skip:
                 continue
             was_pinned = self.pinned(t, f)
             t.missed += 1
@@ -592,11 +665,11 @@ class ConservedTracker:
         best.state, best.anchor, best.x, best.y = "dead", (x, y), x, y
         self.ev(f, "marked_dead", best.tid, x, y, "fixed mark (seen in most full searches)")
 
-    def lookahead_centres(self):
-        """Where to look between sweeps: every visible, merged or lost ID."""
+    def lookahead_centres(self, skip=frozenset()):
+        """Where to look between sweeps: every visible, merged or lost ID (except still ants skipped this frame)."""
         f = self._frame
         return ([(t.x + t.vx, t.y + t.vy) for t in self.ants.values()
-                 if t.state in ("active", "merged") or (t.state == "lost" and f - t.lost_since <= 5 * self.fps)]
+                 if t.tid not in skip and (t.state in ("active", "merged") or (t.state == "lost" and f - t.lost_since <= 5 * self.fps))]
                 + [(c["x"], c["y"]) for c in self.cands])
 
 
@@ -721,7 +794,12 @@ def main() -> None:
     # The tracker counts in tracked frames (index = video frame // step) at tfps; outputs use video frame numbers.
     tr = ConservedTracker(a, tfps, zcfg)
     sweep_every = max(1, int(round(a.sweep_seconds * tfps)))
-    static = StaticSpots(int(round(a.static_minutes * 60 * tfps / sweep_every)), a.static_fraction)
+    # with --search motion only every full_every-th search covers the whole tray; fixed marks are counted on those
+    full_every = max(1, int(round(a.full_search_seconds / max(a.sweep_seconds, 1e-6)))) if a.search == "motion" else 1
+    static = StaticSpots(int(round(a.static_minutes * 60 * tfps / (sweep_every * full_every))), a.static_fraction)
+    K = 8                                                # motion is judged on a 1/8 size grey image
+    prev_small = None
+    n_searches, tiles_run, tiles_total = 0, 0, 0
     cal = json.loads(Path(a.calibration).read_text())["bins"] if Path(a.calibration).exists() else []
 
     def p_ant(score: float) -> float:
@@ -758,15 +836,41 @@ def main() -> None:
             vf = fidx // step                            # tracker frame index
             tt = time.time()
             sweep = (n % sweep_every == 0) or not tr.ants
+            full = True
+            skip = frozenset()
+            if a.still_check_seconds > 0 and n % max(1, int(round(a.still_check_seconds * tfps))) != 0:
+                skip = frozenset(t.tid for t in tr.ants.values() if t.state == "active" and t.missed == 0
+                                 and not t.exit_pending and tr.pinned(t, vf - 1))
             if sweep:
+                if a.search == "motion":
+                    small = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (w // K, h // K), interpolation=cv2.INTER_AREA)
+                    full = prev_small is None or n_searches % full_every == 0
+                    if full:
+                        run_origins = origins
+                    else:
+                        extra = [(t.x, t.y) for t in tr.ants.values() if t.state == "lost"] + [(c["x"], c["y"]) for c in tr.cands]
+                        run_origins = motion_tiles(small, prev_small, origins, a.tile, K, a.motion_diff, extra, 150)
+                    prev_small = small
+                else:
+                    run_origins = origins
+                n_searches += 1
+                tiles_total += len(origins)
+                tiles_run += len(run_origins)
                 set_scale(model, tile_size)
-                b, s, _ = detect_frame(model, device, frame, origins, always, a.tile, a.dark_gate, a.batch,
-                                       a.score_threshold, a.nms_iou)
+                b, s, _ = detect_frame(model, device, frame, run_origins, always, a.tile, a.dark_gate, a.batch,
+                                       a.score_threshold, a.nms_iou) if run_origins else (np.zeros((0, 4)), np.zeros(0), 0)
+                if not full:
+                    # known ants outside the searched tiles are still checked, so a still ant is never 'missed'
+                    m_ = a.crop / 2
+                    cen = [c for c in tr.lookahead_centres(skip) + nest_crops
+                           if not any(x + m_ <= c[0] <= x + a.tile - m_ and y + m_ <= c[1] <= y + a.tile - m_ for x, y in run_origins)]
+                    if cen:
+                        b2, s2 = detect_local(model, device, frame, cen, origins, a, tile_size)
+                        b, s = merge_dets([b, b2], [s, s2], a.nms_iou)
                 t_sweep += time.time() - tt
                 n_sweep += 1
             else:
-                b, s, _ = detect_crops(model, device, frame, tr.lookahead_centres() + nest_crops, a.crop, a.scale,
-                                       a.batch, a.score_threshold)
+                b, s = detect_local(model, device, frame, tr.lookahead_centres(skip) + nest_crops, origins, a, tile_size)
                 t_local += time.time() - tt
             dets = []
             for box, sc in zip(b, s):
@@ -774,7 +878,7 @@ def main() -> None:
                 if (mask[min(int(cy), h - 1), min(int(cx), w - 1)] and not in_zone(cx, cy, zones)
                         and not tr.feeder_at(cx, cy, "cup_radius")):     # nothing is detected inside the cups
                     dets.append((box, sc))
-            if sweep:
+            if sweep and full:
                 for sx, sy in static.add_sweep([((b_[0] + b_[2]) / 2, (b_[1] + b_[3]) / 2) for b_, _ in dets]):
                     tr.mark_static(vf, sx, sy)
                 gone = {(round(x / 24), round(y / 24)): (x, y) for x, y in static.released}
@@ -782,7 +886,9 @@ def main() -> None:
                     tr.ev(vf, "fixed_mark_gone", 0, gx, gy, "no longer found: detections here count again")
                 static.released.clear()
             dets = [(b_, s_) for b_, s_ in dets if not static.is_static((b_[0] + b_[2]) / 2, (b_[1] + b_[3]) / 2)]
-            tr.update(vf, dets, first_frame=(n == 0))
+            if sweep and full:
+                skip = frozenset()                       # the whole tray was searched: nothing was skipped
+            tr.update(vf, dets, first_frame=(n == 0), skip=skip)
             for t in tr.ants.values():
                 if t.state in ("nest", "feeder"):
                     continue
@@ -849,7 +955,9 @@ def main() -> None:
                 print(f"[track] {n}/{n_total} frames  {n / el:.1f} fps ({n / el / tfps:.2f}x real time)  IDs {len(tr.ants)} "
                       f"{ {k: v for k, v in st.items() if k != 'nest'} }  feeder in/out {sum(e['event'] == 'in' for e in tr.feeder_events)}/"
                       f"{sum(e['event'] == 'out' for e in tr.feeder_events)}  ignored dets {len(tr.ignored)}  "
-                      f"sweep {1000 * t_sweep / max(n_sweep, 1):.0f} ms  local {1000 * t_local / max(n - n_sweep, 1):.0f} ms", flush=True)
+                      f"sweep {1000 * t_sweep / max(n_sweep, 1):.0f} ms  local {1000 * t_local / max(n - n_sweep, 1):.0f} ms"
+                      + (f"  searched {100 * tiles_run / max(tiles_total, 1):.0f}% of the tray" if a.search == "motion" else ""),
+                      flush=True)
     if writer is not None:
         writer.release()
     for t in tr.ants.values():                              # came out at the very end without moving away: still inside

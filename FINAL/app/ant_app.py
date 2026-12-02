@@ -191,10 +191,11 @@ def _arg(args: list[str], name: str, default=None):
     return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
 
 
-def est_track(app, seconds: float, video_fps: float, track_fps: float, sweep_s: float, overlay: bool) -> float:
+def est_track(app, seconds: float, video_fps: float, track_fps: float, sweep_s: float, overlay: bool, search: str = "full") -> float:
     m, _ = speed_model(app)
     step = max(1, round(video_fps / track_fps)) if track_fps > 0 else 1
-    return seconds * (m["sweep_s"] / max(sweep_s, 0.1) + (m["frame_s"] + (m["overlay_s"] if overlay else 0)) * video_fps / step)
+    sweep = m.get("sweep_s_motion", 0.35 * m["sweep_s"]) if search == "motion" else m["sweep_s"]
+    return seconds * (sweep / max(sweep_s, 0.1) + (m["frame_s"] + (m["overlay_s"] if overlay else 0)) * video_fps / step)
 
 
 def est_trace(app, seconds: float, tracked_fps: float, scale: float) -> float:
@@ -218,7 +219,7 @@ def estimate_step(app, args: list[str]) -> float | None:
             start = float(_arg(args, "--start-seconds", 0))
             dur = min(float(_arg(args, "--duration-seconds", 60)), max(info["seconds"] - start, 0))
             return est_track(app, dur, info["fps"], float(_arg(args, "--track-fps", 0)), float(_arg(args, "--sweep-seconds", 2)),
-                             "--overlay" in args)
+                             "--overlay" in args, _arg(args, "--search", "full"))
         if kind == "trace-video":
             run = Path(_arg(args, "--run", ""))
             run = run if run.is_absolute() else REPO / run
@@ -268,87 +269,160 @@ def estimate_note(app) -> str:
 # ------------------------------------------------------------------ job runner (one job at a time)
 
 class Runner:
+    """Runs pipeline steps one after another. Tracking steps can run side by side (parallel > 1): any other step
+    waits until nothing else runs, and nothing starts next to it."""
+
     def __init__(self, app: "App"):
         self.app = app
-        self.proc: subprocess.Popen | None = None
         self.q: queue.Queue = queue.Queue()
         self.steps: list[list[str]] = []
         self.on_done = None
-        self.n_steps, self.step_no, self.cur_args, self.t_step = 0, 0, [], 0.0
-        self.obs: dict = {}
+        self.procs: dict[int, dict] = {}
+        self.parallel, self.n_steps, self.step_no, self.done_steps = 1, 0, 0, 0
+        self._polling = False
 
     def remaining_estimate(self) -> float:
-        return sum(estimate_step(self.app, st) or 0 for st in self.steps)
+        rest = sum(estimate_step(self.app, st) or 0 for st in self.steps)
+        return rest / self.speedup() if self.parallel > 1 else rest
+
+    def speedup(self) -> float:
+        """Rough gain from running tracking side by side (the GPU and video decoding are shared)."""
+        return 1.0 + 0.6 * (min(self.parallel, 3) - 1)
 
     @property
     def busy(self) -> bool:
-        return self.proc is not None
+        return bool(self.procs) or bool(self.steps)
 
-    def run(self, steps: list[list[str]], title: str, on_done=None) -> None:
+    def run(self, steps: list[list[str]], title: str, on_done=None, parallel: int = 1) -> None:
         if self.busy:
             messagebox.showwarning("Busy", "A job is already running. Stop it first or wait for it to finish.")
             return
         self.steps, self.on_done = list(steps), on_done
-        self.n_steps, self.step_no = len(steps), 0
+        n_track = sum(st[0] == "track-ants" for st in steps)
+        self.parallel = max(1, min(int(parallel), n_track)) if n_track > 1 else 1
+        self.n_steps, self.step_no, self.done_steps = len(steps), 0, 0
+        self.failed = False
+        self.title, self.bufs = title, {}
         self.app.log_clear()
         self.app.log(f"=== {title} ===\n")
         total = [estimate_step(self.app, st) for st in steps]
         if any(t is not None for t in total):
-            self.app.log(f"Estimated time: {fmt_dur(sum(t or 0 for t in total))} {estimate_note(self.app)}\n")
+            tot = sum(t or 0 for t in total)
+            if self.parallel > 1:
+                trk = sum(t or 0 for t, st in zip(total, steps) if st[0] == "track-ants")
+                tot = tot - trk + trk / self.speedup()
+                self.app.log(f"Estimated time: {fmt_dur(tot)} with {self.parallel} tracking runs at once {estimate_note(self.app)}\n")
+            else:
+                self.app.log(f"Estimated time: {fmt_dur(tot)} {estimate_note(self.app)}\n")
         self.app.set_status(title, running=True)
-        self._next()
+        self._fill()
+        if not self._polling:
+            self._polling = True
+            self.app.after(200, self._poll)
 
-    def _next(self) -> None:
-        if not self.steps:
-            self.proc = None
+    def _fill(self) -> None:
+        while self.steps:
+            nxt = self.steps[0]
+            if self.procs:
+                together = nxt[0] == "track-ants" and all(p["args"][0] == "track-ants" for p in self.procs.values())
+                if not together or len(self.procs) >= self.parallel:
+                    break
+            self._start(self.steps.pop(0))
+            if nxt[0] != "track-ants":
+                break
+        if not self.procs and not self.steps:
+            self.regroup_log()
+            if getattr(self, "failed", False):
+                self.app.set_status("Stopped / failed - see log", running=False)
+                return
             self.app.set_status("Finished", running=False)
             if self.on_done:
                 self.app.after(100, self.on_done)
-            return
-        args = self.steps.pop(0)
-        self.step_no += 1
-        self.cur_args, self.t_step, self.obs = args, time.time(), dict(done_before=0, hour=None)
-        cmd = [sys.executable, str(FINAL / "pipeline.py"), *args]
-        self.app.log("$ " + " ".join(f'"{c}"' if " " in c else c for c in cmd[1:]) + "\n")
-        env = dict(os.environ, PYTHONUNBUFFERED="1")
-        self.proc = subprocess.Popen(cmd, cwd=str(REPO), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                     bufsize=1, env=env)
-        threading.Thread(target=self._pump, args=(self.proc,), daemon=True).start()
-        self.app.after(200, self._poll)
 
-    def _pump(self, proc) -> None:
+    def _start(self, args: list[str]) -> None:
+        wid = next(i for i in range(1, 100) if i not in self.procs)
+        self.step_no += 1
+        for p in self.procs.values():                      # timings of runs sharing the computer are not learned
+            p["solo"] = False
+        cmd = [sys.executable, str(FINAL / "pipeline.py"), *args]
+        pre = f"[{wid}] " if self.parallel > 1 else ""
+        self.app.log(pre + "$ " + " ".join(f'"{c}"' if " " in c else c for c in cmd[1:]) + "\n")
+        env = dict(os.environ, PYTHONUNBUFFERED="1")
+        proc = subprocess.Popen(cmd, cwd=str(REPO), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+        self.procs[wid] = dict(proc=proc, args=args, t0=time.time(), obs=dict(done_before=0, hour=None), solo=not self.procs,
+                               frac=0.0, left=None, idx=self.step_no)
+        self.bufs[self.step_no] = ["$ " + " ".join(f'"{c}"' if " " in c else c for c in cmd[1:]) + "\n"]
+        threading.Thread(target=self._pump, args=(wid, proc), daemon=True).start()
+
+    def _pump(self, wid: int, proc) -> None:
         for line in proc.stdout:
-            self.q.put(line)
+            self.q.put((wid, line))
         proc.wait()
-        self.q.put(("__exit__", proc.returncode))
+        self.q.put((wid, ("__exit__", proc.returncode)))
 
     def _poll(self) -> None:
         try:
             while True:
-                item = self.q.get_nowait()
+                wid, item = self.q.get_nowait()
+                p = self.procs.get(wid)
+                if p is None:
+                    continue
                 if isinstance(item, tuple):
                     code = item[1]
-                    if code == 0:
-                        self.learn()
+                    self.procs.pop(wid)
                     if code != 0:
-                        self.app.log(f"\n[stopped with exit code {code}]\n")
-                        self.proc, self.steps = None, []
-                        self.app.set_status("Stopped / failed - see log", running=False)
-                        return
-                    self._next()
-                    return
-                self.app.log(item)
-                m = re.search(r"(\d+)/(\d+) frames", item)
-                if m:
-                    self.app.set_progress(int(m.group(1)), int(m.group(2)))
-                self.observe(item)
+                        self.bufs.setdefault(p["idx"], []).append(f"[stopped with exit code {code}]\n")
+                    if code == 0:
+                        self.done_steps += 1
+                        if p["solo"]:
+                            self.learn(p)
+                        self._fill()
+                    else:
+                        self.app.log(f"\n{'[' + str(wid) + '] ' if self.parallel > 1 else ''}[stopped with exit code {code}]\n")
+                        self.steps, self.failed = [], True
+                        for o in self.procs.values():
+                            o["proc"].terminate()
+                        if not self.procs:
+                            self.app.set_status("Stopped / failed - see log", running=False)
+                    continue
+                self.app.log((f"[{wid}] " if self.parallel > 1 else "") + item)
+                self.bufs.setdefault(p["idx"], []).append(item)
+                self.observe(wid, p, item)
         except queue.Empty:
             pass
-        self.app.after(200, self._poll)
+        if self.procs or self.steps:
+            self.app.after(200, self._poll)
+        else:
+            self._polling = False
 
-    def observe(self, line: str) -> None:
-        """Pick timing figures out of a log line, show the time left."""
-        o, kind = self.obs, self.cur_args[0] if self.cur_args else ""
+    def regroup_log(self) -> None:
+        """After runs side by side, rewrite the log step by step in time order (1st feeding period, 2nd, ...)."""
+        if self.parallel <= 1 or not self.bufs:
+            return
+        self.app.log_clear()
+        self.app.log(f"=== {self.title} === (log regrouped step by step)\n")
+        for idx in sorted(self.bufs):
+            lines = self.bufs[idx]
+            first = lines[0] if lines else ""
+            win = ""
+            if "track-ants" in first:
+                try:
+                    toks = first.split()
+                    s0 = float(toks[toks.index("--start-seconds") + 1]); d0 = float(toks[toks.index("--duration-seconds") + 1])
+                    win = f"  (video {fmt_time(s0)} - {fmt_time(s0 + d0)})"
+                except (ValueError, IndexError):
+                    pass
+            mt = re.search(r"_trial(\d+)", first)
+            name = f"feeding period {int(mt.group(1))}" if mt else ("results" if "experiment-results" in first else
+                                                                    "feeder openings" if "detect-feeders" in first else f"step {idx}")
+            self.app.log(f"\n----- {name}{win} -----\n")
+            for ln in lines:
+                self.app.log(ln)
+
+    def observe(self, wid: int, P: dict, line: str) -> None:
+        """Pick timing figures out of a log line, show progress and the time left."""
+        o, args = P["obs"], P["args"]
+        kind = args[0]
         m = re.search(r"full sweep every (\d+) tracked frames", line)
         if m:
             o["sweep_every"] = int(m.group(1))
@@ -363,36 +437,48 @@ class Runner:
         m = re.search(r"\[trace\] done: (\d+) frames", line)
         if m:
             o["trace_frames"] = int(m.group(1))
-        # time left in this step
+        el = time.time() - P["t0"]
+        pr = re.search(r"(\d+)/(\d+) frames", line)
         left = None
-        el = time.time() - self.t_step
-        p = re.search(r"(\d+)/(\d+) frames", line)
         if kind == "survey-video" and o.get("s_per_frame"):
-            info = vinfo(_arg(self.cur_args, "--video", ""))
-            est = estimate_step(self.app, self.cur_args)
+            info = vinfo(_arg(args, "--video", ""))
+            est = estimate_step(self.app, args)
             if info and est:
                 total_frames = (est - 60) / max(speed_model(self.app)[0]["survey_s"], 1e-6)
                 left = max(total_frames - o["done_before"] - o["hour_n"], 0) * o["s_per_frame"] + 60
-        elif p and int(p.group(1)) > 0:
-            n, tot = int(p.group(1)), int(p.group(2))
+                P["frac"] = min(1.0, (o["done_before"] + o["hour_n"]) / max(total_frames, 1))
+        elif pr and int(pr.group(1)) > 0:
+            n, tot = int(pr.group(1)), int(pr.group(2))
             left = el * (tot - n) / n
+            P["frac"] = n / max(tot, 1)
         if left is None:
             return
+        P["left"] = left
+        if self.parallel > 1:
+            self.app.set_progress(int(1000 * (self.done_steps + sum(q["frac"] for q in self.procs.values()))),
+                                  1000 * self.n_steps)
+            left = max(q["left"] or 0 for q in self.procs.values())
+        elif pr:
+            self.app.set_progress(int(pr.group(1)), int(pr.group(2)))
         left += self.remaining_estimate()
-        step = f"step {self.step_no}/{self.n_steps}  " if self.n_steps > 1 else ""
-        rt = f"({o['rt']}x real time) " if kind == "track-ants" and o.get("rt") else ""
+        if self.n_steps > 1:
+            step = (f"{self.done_steps}/{self.n_steps} done, {len(self.procs)} running  " if self.parallel > 1
+                    else f"step {self.step_no}/{self.n_steps}  ")
+        else:
+            step = ""
+        rt = f"({o['rt']}x real time) " if kind == "track-ants" and o.get("rt") and self.parallel == 1 else ""
         d = fmt_dur(left)
         self.app.set_status(f"Running {step}{rt}" + (f"about {d.lstrip('~')} left" if d.startswith("~") else f"{d} left"), running=True)
 
-    def learn(self) -> None:
+    def learn(self, P: dict) -> None:
         """Remember how fast this computer was, for the next estimates."""
-        o, args, sp = self.obs, self.cur_args, self.app.settings.setdefault("speed", {})
+        o, args, sp = P["obs"], P["args"], self.app.settings.setdefault("speed", {})
         try:
             kind = args[0]
             if kind == "track-ants" and o.get("n", 0) >= 200 and o.get("fps") and o.get("sweep_every"):
                 sweep = o["sweep_ms"] / 1000
                 per_frame = max(1 / o["fps"] - sweep / o["sweep_every"], 0.01)
-                sp["sweep_s"] = round(sweep, 3)
+                sp["sweep_s_motion" if _arg(args, "--search") == "motion" else "sweep_s"] = round(sweep, 3)
                 if "--overlay" in args:
                     sp["overlay_s"] = round(max(per_frame - sp.get("frame_s", SPEED_DEFAULTS["frame_s"]), 0.0), 3)
                 else:
@@ -400,7 +486,7 @@ class Runner:
             elif kind == "survey-video" and o.get("s_per_frame"):
                 sp["survey_s"] = round(o["s_per_frame"], 3)
             elif kind == "trace-video" and o.get("trace_frames"):
-                fps = o["trace_frames"] / max(time.time() - self.t_step, 1e-6)
+                fps = o["trace_frames"] / max(time.time() - P["t0"], 1e-6)
                 sp["trace_fps_4k" if float(_arg(args, "--scale", 1.0)) >= 0.99 else "trace_fps_1080p"] = round(fps, 2)
             else:
                 return
@@ -409,9 +495,10 @@ class Runner:
             pass
 
     def stop(self) -> None:
-        if self.proc:
+        if self.procs:
             self.steps = []
-            self.proc.terminate()
+            for p in self.procs.values():
+                p["proc"].terminate()
             self.app.log("\n[stop requested]\n")
 
 
@@ -701,6 +788,7 @@ TRACK_SETTINGS = [
     ("crop", "Check area around each ant (px)", "128", "Size of the square checked around each known ant between full searches."),
     ("score-threshold", "Keep detections with score >=", "0.3", "Weakest detection that can continue an ant that is already tracked."),
     ("birth-threshold", "New ant needs score >=", "0.5", "Weakest detection that can start a new ID (at the nest or at a cup)."),
+    ("full-search-seconds", "Whole-tray search every (s)", "30", "With 'Tray search: motion', the in-between searches only cover the parts of the tray where something moved (and around lost ants); the whole tray is searched this often."),
     ("track-fps", "Track at (frames/s, 0 = all)", "0", "Speed setting. 0 tracks every frame. A lower number skips frames: 7.5 on 15 fps video uses every 2nd frame (about 2x faster), 5 every 3rd. All other settings are in seconds, so they keep working. Below ~5 fast ants are lost more often."),
     ("batch", "Areas per detector call", BATCH_DEFAULT, "Speed setting. How many image pieces the model checks at once. Default = what the speed test (check_speed.py) found best on this computer. Lower it if you get 'out of memory'."),
     ("Movement", None, None, None),
@@ -715,6 +803,7 @@ TRACK_SETTINGS = [
     ("Still and dead", None, None, None),
     ("pin-seconds", "Still before pinned (s)", "3", "An ant that has not moved for this long is held to its spot, so a passing ant cannot take its ID."),
     ("still-radius", "Counts as not moving within (px)", "8", "Movement smaller than this does not count as moving."),
+    ("still-check-seconds", "Still ants: check every (s)", "1", "Speed setting for big colonies. Ants that have been still for 'Still before pinned' are checked only this often instead of every frame. A resting ant that starts walking is picked up at the next check. 0 = every frame."),
     ("dead-minutes", "Dead after not moving for (min)", "5", "Then the ID is dead for good: never moves, never counted as an ant again."),
     ("static-minutes", "Fixed mark after (min)", "5", "A spot found in nearly every full search for this long is a fixed mark (debris, a mark on a cup rim, a dead ant) and is ignored from then on."),
     ("static-fraction", "...found in this share of searches", "0.8", "How often the spot must be found (0-1) to count as a fixed mark."),
@@ -755,6 +844,12 @@ class TrackTab(ttk.Frame):
         ttk.Label(o, text="   Trace video afterwards:").pack(side="left")
         ttk.Combobox(o, textvariable=self.trace, values=["none", "1080p", "4K"], width=7, state="readonly").pack(side="left")
         device_picker(o, app).pack(side="left", padx=(16, 0))
+        self.search = tk.StringVar(value=app.settings.get("search", "motion"))
+        l_ = ttk.Label(o, text="   Tray search:")
+        l_.pack(side="left")
+        ttk.Combobox(o, textvariable=self.search, values=["motion", "full"], width=7, state="readonly").pack(side="left")
+        Tooltip(l_, "motion: between whole-tray searches, only search where something moved (much faster when most of the tray is "
+                    "still). full: search the whole tray every time (the old way, for comparison).")
         self.settings_vars: dict[str, tk.StringVar] = {}
         saved = app.settings.get("track_settings", {})
         sf = ttk.LabelFrame(f, text="Tracking settings (hover a name for an explanation; times in seconds, distances in full-frame pixels)")
@@ -776,11 +871,14 @@ class TrackTab(ttk.Frame):
             row += 1
         app.video.trace_add("write", lambda *_: self.after_idle(self.video_changed))
         self.after(200, lambda: self.video_changed(initial=True))
-        ttk.Button(sf, text="Reset to defaults", command=self.reset_settings).grid(row=7, column=0, columnspan=2, sticky="w", padx=8, pady=6)
+        ttk.Button(sf, text="Reset to defaults", command=self.reset_settings).grid(row=20, column=0, columnspan=2, sticky="w", padx=8, pady=6)
         es = app.settings.get("experiment", {})
+        if not es.get("window_v2"):                      # narrower trial windows since 2026-12-02
+            es = dict(es, before="2", after="3")
         self.chance = tk.StringVar(value=es.get("chance", "80"))
-        self.win_before = tk.StringVar(value=es.get("before", "5"))
-        self.win_after = tk.StringVar(value=es.get("after", "5"))
+        self.win_before = tk.StringVar(value=es.get("before", "2"))
+        self.win_after = tk.StringVar(value=es.get("after", "3"))
+        self.parallel = tk.StringVar(value=str(es.get("parallel", "2")))
         fp = ttk.LabelFrame(f, text="Feeder openings (found from the lever moving inside each cup) - only entries into an OPEN cup count as visits")
         fp.pack(fill="x", pady=(10, 0))
         r1 = ttk.Frame(fp)
@@ -798,7 +896,10 @@ class TrackTab(ttk.Frame):
                  "changes, e.g. '1-10:80, 11-20:20' (trials = feeding periods in the order found in the video)."),
                 ("Trial windows: from tap minus (min)", self.win_before, 5,
                  "'Track trial windows' tracks each feeding period from this long before the tap (the tap is 1 min before the opening) ..."),
-                ("to close plus (min)", self.win_after, 5, "... to this long after the feeder closes.")]:
+                ("to close plus (min)", self.win_after, 5, "... to this long after the feeder closes."),
+                ("Trial windows at once", self.parallel, 3,
+                 "How many feeding periods are tracked side by side. 2 uses the graphics card and processor better (roughly 1.5x "
+                 "faster in total). Lower it to 1 if you see 'out of memory'.")]:
             l_ = ttk.Label(r2, text=lab)
             l_.pack(side="left")
             ttk.Entry(r2, textvariable=var, width=w).pack(side="left", padx=(4, 14))
@@ -859,7 +960,9 @@ class TrackTab(ttk.Frame):
         return RUNS / f"experiment_{Path(self.app.video.get()).stem[:30].replace(' ', '_')}"
 
     def save_experiment(self):
-        self.app.settings["experiment"] = dict(chance=self.chance.get(), before=self.win_before.get(), after=self.win_after.get())
+        self.app.settings["experiment"] = dict(chance=self.chance.get(), before=self.win_before.get(), after=self.win_after.get(),
+                                               parallel=self.parallel.get(), window_v2=True)
+        self.app.settings["search"] = self.search.get()
         save_settings(self.app.settings)
 
     def find_openings(self):
@@ -889,7 +992,7 @@ class TrackTab(ttk.Frame):
                 "--mask", rel(zd / "tray_mask.png"), "--zones", rel(zd / "nest_clearance.json"),
                 "--areas", rel(zd / "areas.json"), "--tracking-zones", rel(zd / "tracking_zones.json"),
                 "--start-seconds", f"{s:.1f}", "--duration-seconds", f"{d:.1f}", "--device", a.device.get(),
-                *(["--overlay"] if overlay else []), *extra]
+                "--search", self.search.get(), *(["--overlay"] if overlay else []), *extra]
 
     def trial_windows(self, extra) -> tuple[list[list[str]], int]:
         v = self.app.video.get()
@@ -922,8 +1025,9 @@ class TrackTab(ttk.Frame):
             return messagebox.showerror("Track", f"Zones folder is missing: {', '.join(miss)}.")
         try:
             float(self.win_before.get()); float(self.win_after.get())
+            par = max(1, min(3, int(float(self.parallel.get()))))
         except ValueError:
-            return messagebox.showerror("Track", "Trial window minutes must be numbers.")
+            return messagebox.showerror("Track", "Trial window minutes and 'windows at once' must be numbers.")
         extra = self.setting_args()
         if extra is None:
             return
@@ -933,6 +1037,10 @@ class TrackTab(ttk.Frame):
         if det is None:
             return
 
+        if par > 1 and "--batch" in extra:                 # two runs share the GPU: smaller batches keep both in memory
+            i = extra.index("--batch") + 1                  # (batch 4 was as fast as 8 in the lab PC speed test)
+            extra[i] = str(min(int(float(extra[i])), 4))
+
         def queue():
             self.update_schedule_status()
             if not (self.schedule_dir() / "feeder_schedule.csv").exists():
@@ -941,15 +1049,16 @@ class TrackTab(ttk.Frame):
             if not steps:
                 return self.make_results()
             mins = sum(float(_arg(st, "--duration-seconds", 0)) for st in steps) / 60
-            est = sum(estimate_step(a, st) or 0 for st in steps)
-            if not messagebox.askyesno("Track trial windows", f"{len(steps)} feeding periods to track ({mins:.0f} min of video)"
+            est = sum(estimate_step(a, st) or 0 for st in steps) / (1.0 + 0.6 * (min(par, 3, len(steps)) - 1))
+            if not messagebox.askyesno("Track trial windows", f"{len(steps)} feeding periods to track ({mins:.0f} min of video, "
+                                       f"{min(par, len(steps))} at once)"
                                        + (f", {done} already done" if done else "") +
                                        f".\n\nEstimated time: {fmt_dur(est)} {estimate_note(a)}.\n\n"
                                        "The experiment results are made at the end. Start?"):
                 return
             out = self.experiment_dir()
             a.runner.run(steps + [self.results_step()], f"Tracking {len(steps)} trial windows -> {out.name}",
-                         on_done=lambda: a.show_results(out))
+                         on_done=lambda: a.show_results(out), parallel=par)
         if det:
             a.runner.run(det, "Finding feeder openings in the video", on_done=queue)
         else:
@@ -958,7 +1067,7 @@ class TrackTab(ttk.Frame):
     def total_estimate(self, seconds: float, info: dict) -> float:
         tf = float(self.settings_vars["track-fps"].get() or 0)
         sw = float(self.settings_vars["sweep-seconds"].get() or 2)
-        t = est_track(self.app, seconds, info["fps"], tf, sw, self.overlay.get())
+        t = est_track(self.app, seconds, info["fps"], tf, sw, self.overlay.get(), self.search.get())
         if self.trace.get() != "none":
             step = max(1, round(info["fps"] / tf)) if tf > 0 else 1
             t += est_trace(self.app, seconds, info["fps"] / step, 1.0 if self.trace.get() == "4K" else 0.5)
@@ -1208,6 +1317,17 @@ class ResultsTab(ttk.Frame):
         self.chart = tk.Canvas(right, bg="white", height=330, highlightthickness=1, highlightbackground="#ccc")
         self.chart.pack(fill="both", expand=True, pady=4)
         self.chart.bind("<Configure>", lambda e: self.draw_chart())
+        self.tablef = ttk.Frame(right)                 # tables (experiment results), shown instead of the chart
+        self.table = ttk.Treeview(self.tablef, show="headings")
+        ys = ttk.Scrollbar(self.tablef, orient="vertical", command=self.table.yview)
+        xs = ttk.Scrollbar(self.tablef, orient="horizontal", command=self.table.xview)
+        self.table.configure(yscrollcommand=ys.set, xscrollcommand=xs.set)
+        self.table.grid(row=0, column=0, sticky="nsew")
+        ys.grid(row=0, column=1, sticky="ns")
+        xs.grid(row=1, column=0, sticky="ew")
+        self.tablef.rowconfigure(0, weight=1)
+        self.tablef.columnconfigure(0, weight=1)
+        self.table_title = ttk.Label(right, text="", font=("TkDefaultFont", 10, "bold"))
         self.runs: list[Path] = []
         self.current: Path | None = None
         self.series = None
@@ -1215,13 +1335,31 @@ class ResultsTab(ttk.Frame):
         self.refresh()
 
     def refresh(self):
-        self.runs = sorted([p for p in RUNS.glob("*") if p.is_dir() and ((p / "tracks.csv").exists() or (p / "survey_manifest.json").exists()
-                                                                     or (p / "experiment_summary.json").exists())],
-                           key=lambda p: p.stat().st_mtime, reverse=True)
+        found = [p for p in RUNS.glob("*") if p.is_dir() and ((p / "tracks.csv").exists() or (p / "survey_manifest.json").exists()
+                                                               or (p / "experiment_summary.json").exists())]
+
+        def order(p: Path):
+            # experiments first (newest first), then tracking runs per video in time order (1st feeding period, 2nd, ...),
+            # then surveys
+            if (p / "experiment_summary.json").exists():
+                return (0, -p.stat().st_mtime, "", 0.0)
+            if (p / "tracks.csv").exists():
+                try:
+                    man = json.loads((p / "track_manifest.json").read_text())
+                    return (1, 0, Path(man.get("video", "")).name, float(man.get("start_seconds", 0)))
+                except Exception:
+                    return (1, 0, "~", 0.0)
+            return (2, -p.stat().st_mtime, "", 0.0)
+        self.runs = sorted(found, key=order)
         self.lb.delete(0, "end")
         for p in self.runs:
-            kind = "track " if (p / "tracks.csv").exists() else ("EXPERIMENT" if (p / "experiment_summary.json").exists() else "survey")
-            self.lb.insert("end", f"{kind}  {p.name}")
+            if (p / "experiment_summary.json").exists():
+                self.lb.insert("end", f"EXPERIMENT  {p.name}")
+            elif (p / "tracks.csv").exists():
+                o = order(p)
+                self.lb.insert("end", f"track  {fmt_time(o[3])}  {p.name}")
+            else:
+                self.lb.insert("end", f"survey  {p.name}")
 
     def show(self, path: Path):
         self.refresh()
@@ -1247,7 +1385,9 @@ class ResultsTab(ttk.Frame):
         self.series = None
         self.image_paths = []
         self.title.config(text=p.name)
-        self.button("Open folder", lambda: open_path(p))
+        self._canvas_mode(False)
+        if not (p / "experiment_summary.json").exists():
+            self.button("Open folder", lambda: open_path(p))
         if (p / "tracks.csv").exists():
             self.show_track(p)
         elif (p / "experiment_summary.json").exists():
@@ -1308,13 +1448,54 @@ class ResultsTab(ttk.Frame):
         txt = (p / "report.txt").read_text() if (p / "report.txt").exists() else ""
         self.summary.insert("1.0", txt)
         self.image_paths = [p / n for n in ("trial_shares.png", "peri_opening.png", "matching.png") if (p / n).exists()]
+        if (p / "feeding_periods.csv").exists():
+            self.button("Feeding periods", lambda: self.show_table(p / "feeding_periods.csv", "Feeding periods, in time order"))
+        if (p / "visits_labeled.csv").exists():
+            self.button("All visits (left + right)", lambda: self.show_table(
+                p / "visits_labeled.csv", "Every entry into a cup, in time order (visit = cup open; hidden = cup closed)"))
+            self.button("Left visits", lambda: self.show_table(p / "visits_labeled.csv", "Left cup, in time order", "feeder_left"))
+            self.button("Right visits", lambda: self.show_table(p / "visits_labeled.csv", "Right cup, in time order", "feeder_right"))
         for ip in self.image_paths:
             self.button(ip.stem.replace("_", " "), lambda ip=ip: self.show_image(ip))
-        for n in ("trials.csv", "conditions.csv"):
-            if (p / n).exists():
-                self.button(n, lambda n=n: open_path(p / n))
-        if self.image_paths:
+        self.button("Open folder (CSV files)", lambda: open_path(p))
+        if (p / "feeding_periods.csv").exists():
+            self.after(50, lambda: self.show_table(p / "feeding_periods.csv", "Feeding periods, in time order"))
+        elif self.image_paths:
             self.after(50, lambda: self.show_image(self.image_paths[0]))
+
+    def _canvas_mode(self, table: bool):
+        if table:
+            self.chart.pack_forget()
+            self.table_title.pack(anchor="w")
+            self.tablef.pack(fill="both", expand=True, pady=4)
+        else:
+            self.table_title.pack_forget()
+            self.tablef.pack_forget()
+            self.chart.pack(fill="both", expand=True, pady=4)
+
+    def show_table(self, csv_path: Path, title: str, feeder: str | None = None):
+        rows = read_csv(csv_path)
+        if feeder:
+            rows = [r for r in rows if r.get("feeder") == feeder]
+        self.series = None
+        self._canvas_mode(True)
+        self.table_title.config(text=f"{title}  ({len(rows)} rows; the same table is {csv_path.name} in the folder)")
+        t = self.table
+        t.delete(*t.get_children())
+        cols = list(rows[0].keys()) if rows else ["(no rows)"]
+        hide = {"enter_sec", "exit_sec", "trial", "run"} if "counted" in cols else set()
+        cols = [c for c in cols if c not in hide]
+        t["columns"] = cols
+        for c in cols:
+            t.heading(c, text=c.replace("_", " "))
+            t.column(c, width=max(70, min(260, 9 * max([len(c)] + [len(str(r.get(c, ""))) for r in rows[:200]]))), stretch=False)
+        t.tag_configure("open", background="#e8f6e8")
+        t.tag_configure("closed", background="#fbeee6")
+        t.tag_configure("band", background="#f2f2f2")
+        for i, r in enumerate(rows):
+            tag = ("open",) if r.get("counted", "").startswith("visit") else ("closed",) if r.get("counted") else \
+                  (("band",) if i % 2 else ())
+            t.insert("", "end", values=[r.get(c, "") for c in cols], tags=tag)
 
     # -- survey run
     def show_survey(self, p: Path):
@@ -1340,6 +1521,7 @@ class ResultsTab(ttk.Frame):
                                                                  f"Analysis of {p.name}", on_done=lambda: self.show(p)))
 
     def show_image(self, ip: Path):
+        self._canvas_mode(False)
         self.series = None
         c = self.chart
         c.delete("all")
