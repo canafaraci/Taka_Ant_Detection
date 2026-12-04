@@ -293,11 +293,11 @@ class Runner:
     def busy(self) -> bool:
         return bool(self.procs) or bool(self.steps)
 
-    def run(self, steps: list[list[str]], title: str, on_done=None, parallel: int = 1) -> None:
+    def run(self, steps: list[list[str]], title: str, on_done=None, parallel: int = 1, on_fail=None) -> None:
         if self.busy:
             messagebox.showwarning("Busy", "A job is already running. Stop it first or wait for it to finish.")
             return
-        self.steps, self.on_done = list(steps), on_done
+        self.steps, self.on_done, self.on_fail = list(steps), on_done, on_fail
         n_track = sum(st[0] == "track-ants" for st in steps)
         self.parallel = max(1, min(int(parallel), n_track)) if n_track > 1 else 1
         self.n_steps, self.step_no, self.done_steps = len(steps), 0, 0
@@ -334,6 +334,8 @@ class Runner:
             self.regroup_log()
             if getattr(self, "failed", False):
                 self.app.set_status("Stopped / failed - see log", running=False)
+                if getattr(self, "on_fail", None):
+                    self.app.after(100, self.on_fail)
                 return
             self.app.set_status("Finished", running=False)
             if self.on_done:
@@ -383,7 +385,7 @@ class Runner:
                         for o in self.procs.values():
                             o["proc"].terminate()
                         if not self.procs:
-                            self.app.set_status("Stopped / failed - see log", running=False)
+                            self._fill()
                     continue
                 self.app.log((f"[{wid}] " if self.parallel > 1 else "") + item)
                 self.bufs.setdefault(p["idx"], []).append(item)
@@ -923,8 +925,8 @@ class TrackTab(ttk.Frame):
             "cups; an exit counts once the ant moves away; anything still for 5 minutes is dead for good.")).pack(anchor="w", padx=10)
 
     # -- feeder openings / experiment
-    def schedule_dir(self) -> Path:
-        return RUNS / f"schedule_{Path(self.app.video.get()).stem[:30].replace(' ', '_')}"
+    def schedule_dir(self, v: str | None = None) -> Path:
+        return RUNS / f"schedule_{Path(v or self.app.video.get()).stem[:30].replace(' ', '_')}"
 
     def update_schedule_status(self):
         sd = self.schedule_dir()
@@ -939,25 +941,25 @@ class TrackTab(ttk.Frame):
         if self.sched_lbl.cget("text") != txt:
             self.sched_lbl.config(text=txt)
 
-    def detect_steps(self, force: bool = False) -> list[list[str]] | None:
-        zd = Path(self.app.zones_dir.get() or DEFAULT_ZONES)
+    def detect_steps(self, force: bool = False, v: str | None = None, zd: Path | None = None) -> list[list[str]] | None:
+        v = v or self.app.video.get()
+        zd = Path(zd or self.app.zones_dir.get() or DEFAULT_ZONES)
         if not (zd / "tracking_zones.json").exists():
-            messagebox.showerror("Track", "The zones folder has no tracking_zones.json (cups) - set the zones first.")
+            messagebox.showerror("Track", f"The zones folder {zd.name} has no tracking_zones.json (cups) - set the zones first.")
             return None
-        sd = self.schedule_dir()
+        sd = self.schedule_dir(v)
         if (sd / "feeder_schedule.csv").exists() and not force:
             return []
-        return [["detect-feeders", "--", "--video", rel(self.app.video.get()), "--tracking-zones", rel(zd / "tracking_zones.json"),
-                 "--output", rel(sd)]]
+        return [["detect-feeders", "--", "--video", rel(v), "--tracking-zones", rel(zd / "tracking_zones.json"), "--output", rel(sd)]]
 
-    def results_step(self) -> list[str]:
-        v = self.app.video.get()
-        return ["experiment-results", "--", "--schedule", rel(self.schedule_dir() / "feeder_schedule.csv"), "--video", rel(v),
-                "--chance-left", self.chance.get().strip(), "--before-min", self.win_before.get(), "--after-min", self.win_after.get(),
-                "--output", rel(self.experiment_dir()), "--auto-runs"]
+    def results_step(self, v: str | None = None, chance: str | None = None) -> list[str]:
+        v = v or self.app.video.get()
+        return ["experiment-results", "--", "--schedule", rel(self.schedule_dir(v) / "feeder_schedule.csv"), "--video", rel(v),
+                "--chance-left", (chance if chance is not None else self.chance.get()).strip(), "--before-min", self.win_before.get(),
+                "--after-min", self.win_after.get(), "--output", rel(self.experiment_dir(v)), "--auto-runs"]
 
-    def experiment_dir(self) -> Path:
-        return RUNS / f"experiment_{Path(self.app.video.get()).stem[:30].replace(' ', '_')}"
+    def experiment_dir(self, v: str | None = None) -> Path:
+        return RUNS / f"experiment_{Path(v or self.app.video.get()).stem[:30].replace(' ', '_')}"
 
     def save_experiment(self):
         self.app.settings["experiment"] = dict(chance=self.chance.get(), before=self.win_before.get(), after=self.win_after.get(),
@@ -986,22 +988,22 @@ class TrackTab(ttk.Frame):
         self.app.runner.run(steps + [self.results_step()], f"Experiment results -> {out.name}",
                             on_done=lambda: self.app.show_results(out))
 
-    def track_steps(self, v, s, d, out, extra, overlay=False) -> list[str]:
-        a, zd = self.app, Path(self.app.zones_dir.get() or DEFAULT_ZONES)
+    def track_steps(self, v, s, d, out, extra, overlay=False, zd=None) -> list[str]:
+        a, zd = self.app, Path(zd or self.app.zones_dir.get() or DEFAULT_ZONES)
         return ["track-ants", "--", "--video", rel(v), "--checkpoint", rel(a.ckpt.get()), "--output", rel(out),
                 "--mask", rel(zd / "tray_mask.png"), "--zones", rel(zd / "nest_clearance.json"),
                 "--areas", rel(zd / "areas.json"), "--tracking-zones", rel(zd / "tracking_zones.json"),
                 "--start-seconds", f"{s:.1f}", "--duration-seconds", f"{d:.1f}", "--device", a.device.get(),
                 "--search", self.search.get(), *(["--overlay"] if overlay else []), *extra]
 
-    def trial_windows(self, extra) -> tuple[list[list[str]], int]:
-        v = self.app.video.get()
+    def trial_windows(self, extra, v: str | None = None, zd=None) -> tuple[list[list[str]], int]:
+        v = v or self.app.video.get()
         info = vinfo(v)
         length = info["seconds"] if info else float("inf")
         before, after = float(self.win_before.get()) * 60, float(self.win_after.get()) * 60
         stem = Path(v).stem[:20].replace(" ", "_")
         steps, done = [], 0
-        for r in read_csv(self.schedule_dir() / "feeder_schedule.csv"):
+        for r in read_csv(self.schedule_dir(v) / "feeder_schedule.csv"):
             o, c = float(r["open_s"]), float(r["close_s"])
             s0, s1 = max(0.0, o - 60 - before), min(length, c + after)
             if s1 <= s0:
@@ -1010,7 +1012,7 @@ class TrackTab(ttk.Frame):
             if (out / "counts.csv").exists():
                 done += 1
                 continue
-            steps.append(self.track_steps(v, s0, s1 - s0, out, extra))
+            steps.append(self.track_steps(v, s0, s1 - s0, out, extra, zd=zd))
         return steps, done
 
     def track_trials(self):
@@ -1196,6 +1198,268 @@ class TrackTab(ttk.Frame):
                      on_done=lambda: (self.update_schedule_status(), a.show_results(show)))
 
 
+# ------------------------------------------------------------------ Queue tab
+
+JOBS = {"trial": "Feeding periods + results", "whole": "Whole video + results", "survey": "Survey (every 5 s)"}
+
+
+class QueueTab(ttk.Frame):
+    """A list of videos analysed one after another with one button (e.g. overnight or over a weekend)."""
+
+    def __init__(self, master, app: "App"):
+        super().__init__(master)
+        self.app = app
+        self.items: list[dict] = [dict(it) for it in app.settings.get("queue", [])]
+        for it in self.items:                         # the app was closed while one was running
+            if it.get("status") == "running":
+                it["status"], it["note"] = "waiting", "interrupted - will run again"
+        self.running = False
+        f = ttk.Frame(self)
+        f.pack(fill="both", expand=True, padx=10, pady=10)
+        top = ttk.LabelFrame(f, text="Add videos (each keeps the zones folder, job and chance chosen here when it is added)")
+        top.pack(fill="x")
+        r1 = ttk.Frame(top)
+        r1.pack(fill="x", padx=8, pady=4)
+        self.new_job = tk.StringVar(value=JOBS["trial"])
+        self.new_chance = tk.StringVar(value=app.settings.get("experiment", {}).get("chance", "80"))
+        ttk.Label(r1, text="Job:").pack(side="left")
+        ttk.Combobox(r1, textvariable=self.new_job, values=list(JOBS.values()), width=26, state="readonly").pack(side="left", padx=(4, 14))
+        ttk.Label(r1, text="Chance LEFT opens (%):").pack(side="left")
+        ttk.Entry(r1, textvariable=self.new_chance, width=14).pack(side="left", padx=(4, 14))
+        ttk.Button(r1, text="Add videos...", command=self.add_files).pack(side="left")
+        ttk.Button(r1, text="Add the current video", command=lambda: self.add([self.app.video.get()])).pack(side="left", padx=6)
+        PathField(top, "Zones folder", app.zones_dir, kind="dir").pack(fill="x", padx=8, pady=(0, 6))
+
+        cols = ["n", "video", "job", "zones", "chance", "estimate", "status"]
+        tf = ttk.Frame(f)
+        tf.pack(fill="both", expand=True, pady=8)
+        self.tree = ttk.Treeview(tf, columns=cols, show="headings", height=14, selectmode="extended")
+        for c, w, lab in zip(cols, [40, 300, 190, 160, 90, 110, 330],
+                             ["#", "Video", "Job", "Zones folder", "Chance L", "Est. time", "Status"]):
+            self.tree.heading(c, text=lab)
+            self.tree.column(c, width=w, stretch=c in ("video", "status"))
+        sb = ttk.Scrollbar(tf, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="left", fill="y")
+        for tag, col in (("done", "#e8f6e8"), ("failed", "#fbe3e3"), ("running", "#e6f0fb"), ("stopped", "#fbeee6")):
+            self.tree.tag_configure(tag, background=col)
+        b = ttk.Frame(f)
+        b.pack(fill="x")
+        for text, cmd in [("Move up", lambda: self.move(-1)), ("Move down", lambda: self.move(1)), ("Remove", self.remove),
+                          ("Run again (set to waiting)", self.reset), ("Clear finished", self.clear_done),
+                          ("Show results", self.show_selected)]:
+            ttk.Button(b, text=text, command=cmd).pack(side="left", padx=(0, 6))
+        c = ttk.Frame(f)
+        c.pack(fill="x", pady=(12, 0))
+        ttk.Button(c, text="Start queue", command=self.start).pack(side="left")
+        ttk.Button(c, text="Stop queue", command=self.stop).pack(side="left", padx=6)
+        self.total = ttk.Label(c, text="", foreground="#555")
+        self.total.pack(side="left", padx=12)
+        ttk.Label(f, justify="left", foreground="#333", text=(
+            "The queue runs the videos from top to bottom, one after another, with the settings of the Track ants tab (tracking settings,\n"
+            "tray search, trial windows, windows at once). 'Track at' is set for each video to half its own frame rate. Feeder openings\n"
+            "are found first where needed. A failed video is marked and the queue goes on with the next one. The queue is saved: after\n"
+            "closing the app it is still here (an interrupted video runs again). Leave the computer on and awake while it runs.")
+        ).pack(anchor="w", pady=(10, 0))
+        self.refresh()
+
+    # -- list handling
+    def save(self):
+        self.app.settings["queue"] = self.items
+        save_settings(self.app.settings)
+
+    def add_files(self):
+        paths = filedialog.askopenfilenames(filetypes=[("Videos", "*.mp4 *.avi *.mov *.mkv"), ("All", "*.*")])
+        self.add(list(paths))
+
+    def add(self, paths):
+        zd = Path(self.app.zones_dir.get() or DEFAULT_ZONES)
+        miss = zones_complete(zd)
+        job = next(k for k, v in JOBS.items() if v == self.new_job.get())
+        if miss and job != "survey":
+            return messagebox.showerror("Queue", f"The zones folder {zd.name} is missing: {', '.join(miss)}.\nSet the zones first.")
+        added = 0
+        for v in paths:
+            if not v or not Path(v).exists():
+                continue
+            self.items.append(dict(video=str(Path(v).resolve()), zones=str(zd.resolve()), job=job, chance=self.new_chance.get().strip(),
+                                   status="waiting", note=""))
+            added += 1
+        if not added:
+            messagebox.showerror("Queue", "No video found to add.")
+        self.save()
+        self.refresh()
+
+    def selected(self) -> list[int]:
+        return sorted(int(i) for i in self.tree.selection())
+
+    def move(self, d):
+        sel = self.selected()
+        for i in (sel if d < 0 else reversed(sel)):
+            j = i + d
+            if 0 <= j < len(self.items) and self.items[i]["status"] != "running" and self.items[j]["status"] != "running":
+                self.items[i], self.items[j] = self.items[j], self.items[i]
+        self.save()
+        self.refresh([i + d for i in sel])
+
+    def remove(self):
+        for i in reversed(self.selected()):
+            if self.items[i]["status"] != "running":
+                self.items.pop(i)
+        self.save()
+        self.refresh()
+
+    def reset(self):
+        for i in self.selected():
+            if self.items[i]["status"] != "running":
+                self.items[i].update(status="waiting", note="")
+        self.save()
+        self.refresh()
+
+    def clear_done(self):
+        self.items = [it for it in self.items if it["status"] != "done"]
+        self.save()
+        self.refresh()
+
+    def show_selected(self):
+        sel = self.selected()
+        if sel:
+            it = self.items[sel[0]]
+            out = (self.app.track.experiment_dir(it["video"]) if it["job"] != "survey"
+                   else RUNS / f"survey_{Path(it['video']).stem[:20].replace(' ', '_')}_5s")
+            if out.exists():
+                self.app.show_results(out)
+            else:
+                messagebox.showinfo("Queue", "No results for this video yet.")
+
+    def estimate(self, it) -> float | None:
+        info = vinfo(it["video"])
+        if not info:
+            return None
+        if it["job"] == "survey":
+            return est_survey(self.app, info["seconds"], 5.0)
+        tt = self.app.track
+        try:
+            tf = float(default_track_fps(info["fps"]))
+            sw = float(tt.settings_vars["sweep-seconds"].get() or 2)
+        except ValueError:
+            return None
+        detect = 0.0 if (tt.schedule_dir(it["video"]) / "feeder_schedule.csv").exists() else 30 + 60 * info["seconds"] / 3600
+        whole = est_track(self.app, info["seconds"], info["fps"], tf, sw, False, tt.search.get())
+        if it["job"] == "whole":
+            return detect + whole + 60
+        try:
+            share = (float(tt.win_before.get()) + 1 + 10 + float(tt.win_after.get())) / 30
+            par = max(1, min(3, int(float(tt.parallel.get()))))
+        except ValueError:
+            share, par = 16 / 30, 1
+        return detect + whole * min(share, 1.0) / (1.0 + 0.6 * (par - 1)) + 60
+
+    def refresh(self, select=None):
+        t = self.tree
+        t.delete(*t.get_children())
+        total = 0.0
+        for i, it in enumerate(self.items):
+            est = self.estimate(it) if it["status"] in ("waiting", "running") else None
+            if est and it["status"] == "waiting":
+                total += est
+            status = it["status"] + (f" - {it['note']}" if it.get("note") else "")
+            t.insert("", "end", iid=str(i), tags=(it["status"],),
+                     values=[i + 1, Path(it["video"]).name, JOBS.get(it["job"], it["job"]), Path(it["zones"]).name,
+                             it.get("chance", ""), fmt_dur(est) if est else "", status])
+        for i in select or []:
+            if 0 <= i < len(self.items):
+                t.selection_add(str(i))
+        waiting = sum(it["status"] == "waiting" for it in self.items)
+        self.total.config(text=(f"{waiting} waiting, about {fmt_dur(total).lstrip('~')} in total {estimate_note(self.app)}" if waiting
+                                else "Nothing waiting.") + ("   - RUNNING" if self.running else ""))
+
+    # -- running
+    def start(self):
+        if self.app.runner.busy:
+            return messagebox.showwarning("Queue", "A job is already running. Wait for it or stop it first.")
+        if not any(it["status"] == "waiting" for it in self.items):
+            return messagebox.showinfo("Queue", "Nothing waiting in the queue.")
+        if self.app.track.setting_args() is None:
+            return
+        self.running = True
+        self.next_item()
+
+    def stop(self):
+        if not self.running:
+            return
+        self.running = False
+        self.app.runner.stop()
+        self.refresh()
+
+    def finish(self, it, status, note=""):
+        it.update(status=status, note=note, finished=time.strftime("%Y-%m-%d %H:%M"))
+        self.save()
+        self.refresh()
+        if self.running:
+            self.app.after(1000, self.next_item)
+
+    def next_item(self):
+        if not self.running:
+            return
+        it = next((x for x in self.items if x["status"] == "waiting"), None)
+        if it is None:
+            self.running = False
+            self.refresh()
+            self.app.set_status("Queue finished", running=False)
+            return
+        n = self.items.index(it) + 1
+        it.update(status="running", note=time.strftime("started %H:%M"))
+        self.save()
+        self.refresh()
+        v, zd = it["video"], Path(it["zones"])
+        tt = self.app.track
+        title = f"Queue {n}/{len(self.items)}: {Path(v).name}"
+        fail = lambda: self.finish(it, "stopped" if not self.running else "failed", "see the log of the run" if self.running else "")  # noqa: E731
+        if not Path(v).exists():
+            return self.finish(it, "failed", "video not found")
+        info = vinfo(v)
+        extra = tt.setting_args()
+        if extra is None or info is None:
+            return self.finish(it, "failed", "settings or video could not be read")
+        if "--track-fps" in extra:                       # each video at half its own frame rate
+            extra[extra.index("--track-fps") + 1] = default_track_fps(info["fps"])
+        if it["job"] == "survey":
+            out = RUNS / f"survey_{Path(v).stem[:20].replace(' ', '_')}_5s"
+            steps = [["survey-video", "--", "--video", rel(v), "--checkpoint", rel(self.app.ckpt.get()), "--output", rel(out),
+                      "--mask", rel(zd / "tray_mask.png"), "--zones", rel(zd / "nest_clearance.json"), "--areas", rel(zd / "areas.json"),
+                      "--step-seconds", "5", "--device", self.app.device.get(), "--start-hour", "0"],
+                     ["analyze-survey", "--", "--survey", rel(out)]]
+            return self.app.runner.run(steps, title, on_done=lambda: self.finish(it, "done"), on_fail=fail)
+        det = tt.detect_steps(v=v, zd=zd)
+        if det is None:
+            return self.finish(it, "failed", "zones folder has no cups")
+        if it["job"] == "whole":
+            out = RUNS / f"track_{Path(v).stem[:20].replace(' ', '_')}_whole"
+            steps = det + ([] if (out / "counts.csv").exists() else
+                           [tt.track_steps(v, 0.0, info["seconds"] + 1, out, extra, zd=zd)]) + [tt.results_step(v, it.get("chance"))]
+            return self.app.runner.run(steps, title, on_done=lambda: self.finish(it, "done"), on_fail=fail)
+        try:
+            par = max(1, min(3, int(float(tt.parallel.get()))))
+        except ValueError:
+            par = 1
+        if par > 1 and "--batch" in extra:
+            i = extra.index("--batch") + 1
+            extra[i] = str(min(int(float(extra[i])), 4))
+
+        def windows():
+            if not (tt.schedule_dir(v) / "feeder_schedule.csv").exists():
+                return self.finish(it, "failed", "feeder openings could not be found")
+            steps, _ = tt.trial_windows(extra, v=v, zd=zd)
+            self.app.runner.run(steps + [tt.results_step(v, it.get("chance"))], title + " - feeding periods",
+                                on_done=lambda: self.finish(it, "done"), on_fail=fail, parallel=par)
+        if det:
+            self.app.runner.run(det, title + " - finding feeder openings", on_done=windows, on_fail=fail)
+        else:
+            windows()
+
+
 # ------------------------------------------------------------------ Survey tab
 
 class SurveyTab(ttk.Frame):
@@ -1314,9 +1578,18 @@ class ResultsTab(ttk.Frame):
         self.summary.pack(fill="x", pady=4)
         self.btns = ttk.Frame(right)
         self.btns.pack(fill="x", pady=4)
-        self.chart = tk.Canvas(right, bg="white", height=330, highlightthickness=1, highlightbackground="#ccc")
-        self.chart.pack(fill="both", expand=True, pady=4)
-        self.chart.bind("<Configure>", lambda e: self.draw_chart())
+        self.chartf = ttk.Frame(right)                 # chart / graph area; graphs taller than it scroll
+        self.chart = tk.Canvas(self.chartf, bg="white", height=330, highlightthickness=1, highlightbackground="#ccc")
+        self.chart_sb = ttk.Scrollbar(self.chartf, orient="vertical", command=self.chart.yview)
+        self.chart.configure(yscrollcommand=self.chart_sb.set)
+        self.chart_sb.pack(side="right", fill="y")
+        self.chart.pack(side="left", fill="both", expand=True)
+        self.chartf.pack(fill="both", expand=True, pady=4)
+        self.chart.bind("<Configure>", lambda e: self.redraw())
+        self.chart.bind("<MouseWheel>", lambda e: self.chart.yview_scroll(int(-e.delta / 120) or (-1 if e.delta > 0 else 1), "units"))
+        self.chart.bind("<Button-4>", lambda e: self.chart.yview_scroll(-1, "units"))
+        self.chart.bind("<Button-5>", lambda e: self.chart.yview_scroll(1, "units"))
+        self._shown_image: Path | None = None
         self.tablef = ttk.Frame(right)                 # tables (experiment results), shown instead of the chart
         self.table = ttk.Treeview(self.tablef, show="headings")
         ys = ttk.Scrollbar(self.tablef, orient="vertical", command=self.table.yview)
@@ -1384,6 +1657,8 @@ class ResultsTab(ttk.Frame):
         self.summary.delete("1.0", "end")
         self.series = None
         self.image_paths = []
+        self._shown_image = None
+        self.chart.delete("all")
         self.title.config(text=p.name)
         self._canvas_mode(False)
         if not (p / "experiment_summary.json").exists():
@@ -1447,31 +1722,26 @@ class ResultsTab(ttk.Frame):
     def show_experiment(self, p: Path):
         txt = (p / "report.txt").read_text() if (p / "report.txt").exists() else ""
         self.summary.insert("1.0", txt)
-        self.image_paths = [p / n for n in ("trial_shares.png", "peri_opening.png", "matching.png") if (p / n).exists()]
-        if (p / "feeding_periods.csv").exists():
-            self.button("Feeding periods", lambda: self.show_table(p / "feeding_periods.csv", "Feeding periods, in time order"))
-        if (p / "visits_labeled.csv").exists():
-            self.button("All visits (left + right)", lambda: self.show_table(
-                p / "visits_labeled.csv", "Every entry into a cup, in time order (visit = cup open; hidden = cup closed)"))
-            self.button("Left visits", lambda: self.show_table(p / "visits_labeled.csv", "Left cup, in time order", "feeder_left"))
-            self.button("Right visits", lambda: self.show_table(p / "visits_labeled.csv", "Right cup, in time order", "feeder_right"))
-        for ip in self.image_paths:
-            self.button(ip.stem.replace("_", " "), lambda ip=ip: self.show_image(ip))
-        self.button("Open folder (CSV files)", lambda: open_path(p))
-        if (p / "feeding_periods.csv").exists():
-            self.after(50, lambda: self.show_table(p / "feeding_periods.csv", "Feeding periods, in time order"))
-        elif self.image_paths:
+        graphs = [("feeding_periods.png", "Feeding periods"), ("visits_timeline.png", "All visits (time line)"),
+                  ("visits_by_period.png", "Visits per feeding period"), ("peri_opening.png", "Ants around the opening"),
+                  ("trial_shares.png", "Share at left before opening"), ("matching.png", "Matching")]
+        self.image_paths = [p / n for n, _ in graphs if (p / n).exists()]
+        for n, label in graphs:
+            if (p / n).exists():
+                self.button(label, lambda ip=p / n: self.show_image(ip))
+        self.button("Open folder (tables as CSV)", lambda: open_path(p))
+        if self.image_paths:
             self.after(50, lambda: self.show_image(self.image_paths[0]))
 
     def _canvas_mode(self, table: bool):
         if table:
-            self.chart.pack_forget()
+            self.chartf.pack_forget()
             self.table_title.pack(anchor="w")
             self.tablef.pack(fill="both", expand=True, pady=4)
         else:
             self.table_title.pack_forget()
             self.tablef.pack_forget()
-            self.chart.pack(fill="both", expand=True, pady=4)
+            self.chartf.pack(fill="both", expand=True, pady=4)
 
     def show_table(self, csv_path: Path, title: str, feeder: str | None = None):
         rows = read_csv(csv_path)
@@ -1520,19 +1790,33 @@ class ResultsTab(ttk.Frame):
         self.button("Analyse again", lambda: self.app.runner.run([["analyze-survey", "--", "--survey", rel(p)]],
                                                                  f"Analysis of {p.name}", on_done=lambda: self.show(p)))
 
+    def redraw(self):
+        if self.series is None and self._shown_image is not None:
+            self.show_image(self._shown_image)
+        else:
+            self.draw_chart()
+
     def show_image(self, ip: Path):
+        """A graph, fitted to the width of the area; a tall one scrolls (mouse wheel)."""
         self._canvas_mode(False)
         self.series = None
+        self._shown_image = ip
         c = self.chart
         c.delete("all")
-        w, h = max(c.winfo_width(), 300), max(c.winfo_height(), 200)
+        w = max(c.winfo_width() - 4, 300)
         im = Image.open(ip)
-        im.thumbnail((w, h))
+        if im.width > w:
+            im = im.resize((w, max(1, round(im.height * w / im.width))), Image.LANCZOS)
         self._img = ImageTk.PhotoImage(im)
-        c.create_image(w // 2, h // 2, image=self._img)
+        c.create_image(w // 2, 0, image=self._img, anchor="n")
+        c.configure(scrollregion=(0, 0, w, im.height))
+        c.yview_moveto(0)
 
     def draw_chart(self):
         c = self.chart
+        if self.series is not None:
+            self._shown_image = None
+            c.configure(scrollregion=(0, 0, c.winfo_width(), c.winfo_height()))
         if self.series is None:
             if not self.image_paths:
                 c.delete("all")
@@ -1584,9 +1868,11 @@ class App(tk.Tk):
         self.nb.pack(fill="both", expand=True)
         self.zones = ZonesTab(self.nb, self)
         self.track = TrackTab(self.nb, self)
+        self.queue = QueueTab(self.nb, self)
         self.survey = SurveyTab(self.nb, self)
         self.results = ResultsTab(self.nb, self)
-        for tab, name in [(self.zones, "1  Zones"), (self.track, "2  Track ants"), (self.survey, "3  Whole-video survey"), (self.results, "4  Results")]:
+        for tab, name in [(self.zones, "1  Zones"), (self.track, "2  Track ants"), (self.queue, "3  Queue"),
+                          (self.survey, "4  Whole-video survey"), (self.results, "5  Results")]:
             self.nb.add(tab, text=name)
         bottom = ttk.Frame(self)
         bottom.pack(fill="x", side="bottom")

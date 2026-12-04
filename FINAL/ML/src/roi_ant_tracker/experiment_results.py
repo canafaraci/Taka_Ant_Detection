@@ -529,6 +529,12 @@ def main() -> None:
                         share_at_opened=t["share_at_opened_open"], share_left_before_opening=t["share_left_cue"],
                         ants_on_tray=t["ants_on_tray_open"], data=t["source_open"] or "none", notes=t["notes"]))
     write(out / "feeding_periods.csv", per)
+    periods = [dict(period=r["trial"], open_s=r["open_s"], close_s=r["close_s"] if r["close_s"] is not None else r["open_s"] + 600,
+                    tap_s=r["tap_s"], feeder=r["feeder"]) for r in rows if r["open_s"] is not None]
+    try:
+        visit_plots(out, per, vis_rows, periods, a.before_min, a.after_min)
+    except Exception as e:                                # plots must never stop the results
+        print(f"[experiment] could not draw the visit graphs: {e}", flush=True)
     write(out / "trial_windows.csv", win_rows)
 
     # ---- per chance setting
@@ -624,6 +630,156 @@ def write(path: Path, rows: list[dict]) -> None:
         w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
+
+
+# colours: categorical slots 1 and 2 of the reference palette (left = blue, right = orange); text in neutral inks
+COL = {"feeder_left": "#257de0", "feeder_right": "#f47230"}
+INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+
+
+def _style(ax):
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    for sp in ("left", "bottom"):
+        ax.spines[sp].set_color("#bbbbbb")
+    ax.tick_params(colors=INK2, labelsize=9)
+    ax.grid(axis="y", color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+
+
+def visit_plots(out: Path, per: list[dict], visits: list[dict], periods: list[dict], before_min: float, after_min: float) -> None:
+    """Graphs of the feeding periods and of every cup entry (open-cup visits solid, closed-cup entries hatched)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+    plt.rcParams.update({"font.size": 10, "text.color": INK, "axes.labelcolor": INK2, "axes.titlecolor": INK})
+    num = lambda v: float(v) if v not in ("", None) else np.nan  # noqa: E731
+    sides = [("feeder_left", "left"), ("feeder_right", "right")]
+    legend = [Patch(facecolor=COL["feeder_left"], label="left cup: visit while open"),
+              Patch(facecolor="white", edgecolor=COL["feeder_left"], hatch="////", label="left cup: entry while closed"),
+              Patch(facecolor=COL["feeder_right"], label="right cup: visit while open"),
+              Patch(facecolor="white", edgecolor=COL["feeder_right"], hatch="////", label="right cup: entry while closed")]
+
+    # 1. feeding periods: visits per cup (stacked: open visits + closed-cup entries), time to first entry, ants on tray
+    if per:
+        x = np.arange(len(per))
+        fig, axes = plt.subplots(3, 1, figsize=(11, 7.4), sharex=True, gridspec_kw=dict(height_ratios=[2.2, 1, 1]))
+        ax = axes[0]
+        w = 0.36
+        for k, (fid, short) in enumerate(sides):
+            xo = x + (k - 0.5) * (w + 0.04)
+            vis = np.array([num(p[f"visits_{short}"]) for p in per])
+            hid = np.array([num(p[f"hidden_closed_{short}"]) for p in per])
+            v0, h0 = np.nan_to_num(vis), np.nan_to_num(hid)
+            ax.bar(xo[v0 > 0], v0[v0 > 0], w, color=COL[fid], edgecolor="white", linewidth=1)
+            ax.bar(xo[h0 > 0], h0[h0 > 0], w, bottom=v0[h0 > 0], color="white", edgecolor=COL[fid], hatch="////", linewidth=1)
+            for xi, v, h in zip(xo, vis, hid):
+                if not np.isnan(v) and v + (0 if np.isnan(h) else h) > 0:
+                    ax.text(xi, v + (0 if np.isnan(h) else h) + 0.15, f"{int(v)}", ha="center", va="bottom", fontsize=8, color=INK)
+        top = ax.get_ylim()[1]
+        for xi, p in zip(x, per):
+            lab = {"left": "L open", "right": "R open"}.get(p["opened"], "?")
+            ax.text(xi, top * 1.02, lab, ha="center", va="bottom", fontsize=9, color=INK2)
+            if p.get("data") in ("none", ""):
+                ax.text(xi, top * 0.5, "not\ntracked", ha="center", va="center", fontsize=8, color=INK2)
+        ax.set_ylim(0, top * 1.12)
+        ax.set_ylabel("entries into the cup")
+        ax.set_title("Feeding periods: entries into each cup (number above a bar = visits while that cup was open)", loc="left", fontsize=11)
+        _style(ax)
+        fe = np.array([num(p["first_entry_s"]) / 60 for p in per])
+        axes[1].plot(x, fe, "o-", color=INK2, lw=2, ms=8)
+        axes[1].set_ylabel("first entry\n(min after opening)")
+        _style(axes[1])
+        tray = np.array([num(p["ants_on_tray"]) for p in per])
+        axes[2].plot(x, tray, "o-", color=INK2, lw=2, ms=8)
+        axes[2].set_ylabel("ants on the tray\n(mean while open)")
+        _style(axes[2])
+        axes[2].set_xticks(x)
+        axes[2].set_xticklabels([f"{p['period']}\n{p['opens']}" for p in per], fontsize=9)
+        axes[2].set_xlabel("feeding period (and the time it opened in the video)")
+        fig.legend(handles=legend, fontsize=8, ncol=4, frameon=False, loc="lower center")
+        fig.tight_layout(rect=(0, 0.04, 1, 1))
+        fig.savefig(out / "feeding_periods.png", dpi=110)
+        plt.close(fig)
+
+    # 2. all visits on the video's time line, one lane per cup; shaded = that cup open
+    fig, ax = plt.subplots(figsize=(12, 3.6))
+    lanes = {"feeder_left": 1, "feeder_right": 0}
+    for pr in periods:
+        if pr["feeder"] in lanes:
+            y = lanes[pr["feeder"]]
+            ax.add_patch(plt.Rectangle((pr["open_s"] / 3600, y - 0.42), (pr["close_s"] - pr["open_s"]) / 3600, 0.84,
+                                       color=COL[pr["feeder"]], alpha=0.13, lw=0))
+            ax.text((pr["open_s"] + pr["close_s"]) / 7200, 1.62, str(pr["period"]), ha="center", fontsize=8, color=INK2)
+    end_h = 0.0
+    for v in visits:
+        if v["feeder"] not in lanes:
+            continue
+        t0 = float(v["enter_sec"])
+        t1 = float(v["exit_sec"]) if v.get("exit_sec") not in ("", None) else t0 + 30
+        end_h = max(end_h, t1 / 3600)
+        dur = max(t1 - t0, 25) / 3600                      # at least ~25 s wide so short entries stay visible
+        y = lanes[v["feeder"]]
+        if str(v["counted"]).startswith("visit"):
+            ax.add_patch(plt.Rectangle((t0 / 3600, y - 0.28), dur, 0.56, color=COL[v["feeder"]], lw=0))
+        else:
+            ax.add_patch(plt.Rectangle((t0 / 3600, y - 0.18), dur, 0.36, facecolor="white", edgecolor=COL[v["feeder"]],
+                                       hatch="////", lw=0.8))
+    xmax = max([end_h] + [pr["close_s"] / 3600 for pr in periods] + [0.1])
+    ax.set_xlim(0, xmax * 1.01)
+    ax.set_ylim(-0.6, 1.85)
+    ax.set_yticks([0, 1])
+    ax.set_yticklabels(["right cup", "left cup"])
+    ax.set_xlabel("hours into the video   (shaded = that cup open; numbers = feeding period)")
+    ax.set_title("Every entry into a cup, in time order", loc="left", fontsize=11)
+    ax.legend(handles=legend, fontsize=8, ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.32))
+    _style(ax)
+    ax.grid(axis="x", color=GRID, lw=0.8)
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout()
+    fig.savefig(out / "visits_timeline.png", dpi=110)
+    plt.close(fig)
+
+    # 3. the same entries lined up on each opening: one row per feeding period, minutes from the opening
+    if periods:
+        fig, ax = plt.subplots(figsize=(11, 0.55 * len(periods) + 2.2))
+        n = len(periods)
+        for i, pr in enumerate(periods):
+            y = n - i
+            cl = (pr["close_s"] - pr["open_s"]) / 60
+            if pr["feeder"] in COL:
+                ax.add_patch(plt.Rectangle((0, y - 0.45), cl, 0.9, color=COL[pr["feeder"]], alpha=0.12, lw=0))
+            for v in visits:
+                if v.get("period") != pr["period"] or v["feeder"] not in COL:
+                    continue
+                t0 = (float(v["enter_sec"]) - pr["open_s"]) / 60
+                t1 = ((float(v["exit_sec"]) if v.get("exit_sec") not in ("", None) else float(v["enter_sec"]) + 30) - pr["open_s"]) / 60
+                dy = -0.2 if v["feeder"] == "feeder_left" else 0.02
+                if str(v["counted"]).startswith("visit"):
+                    ax.add_patch(plt.Rectangle((t0, y + dy), max(t1 - t0, 0.4), 0.18, color=COL[v["feeder"]], lw=0))
+                else:
+                    ax.add_patch(plt.Rectangle((t0, y + dy), max(t1 - t0, 0.4), 0.18, facecolor="white",
+                                               edgecolor=COL[v["feeder"]], hatch="////", lw=0.8))
+        ax.axvline(0, color=INK, lw=1)
+        ax.axvline(-1, color=INK2, lw=1, ls=":")
+        mc = float(np.median([(p["close_s"] - p["open_s"]) / 60 for p in periods]))
+        ax.axvline(mc, color=INK2, lw=1, ls=":")
+        for xv, lab in ((-1, "tap"), (0, "open"), (mc, "close")):
+            ax.text(xv, n + 0.75, lab, ha="center", fontsize=9, color=INK2)
+        ax.set_xlim(-1 - before_min, mc + after_min + 0.5)
+        ax.set_ylim(0.3, n + 1.1)
+        ax.set_yticks([n - i for i in range(n)])
+        ax.set_yticklabels([f"period {p['period']} ({p['feeder'].replace('feeder_', '') or '?'} open)" for p in periods], fontsize=9)
+        ax.set_xlabel("minutes from the opening   (shaded = feeding period of the cup that opened; in each row: left cup below, right cup above)")
+        ax.set_title("Entries into the cups, lined up on each opening", loc="left", fontsize=11)
+        ax.legend(handles=legend, fontsize=8, ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.12))
+        _style(ax)
+        ax.grid(axis="x", color=GRID, lw=0.8)
+        ax.grid(axis="y", visible=False)
+        fig.tight_layout()
+        fig.savefig(out / "visits_by_period.png", dpi=110)
+        plt.close(fig)
 
 
 def plots(out: Path, trials: list[dict], peri: list[dict], pts, match, feeders, marks: dict | None = None) -> None:
