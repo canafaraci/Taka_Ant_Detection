@@ -453,10 +453,11 @@ class Runner:
         if not self.app.settings.get("auto_publish", True):
             return
         kind = args[0]
-        out = _arg(args, "--output") if kind in ("track-ants", "experiment-results") else \
+        out = _arg(args, "--output") if kind in ("track-ants", "experiment-results", "detect-feeders") else \
             _arg(args, "--survey") if kind == "analyze-survey" else None
         if out:
-            self.steps.insert(0, ["publish-results", "--", "--run", out])
+            repo = (self.app.settings.get("results_repo") or "").strip()
+            self.steps.insert(0, ["publish-results", "--", "--run", out, *(["--repo", repo] if repo else [])])
             self.n_steps += 1
 
     def regroup_log(self) -> None:
@@ -924,9 +925,21 @@ class TrackTab(ttk.Frame):
         self.auto_publish.trace_add("write", _ap)
         cb = ttk.Checkbutton(o, text="Results to GitHub after each run", variable=self.auto_publish)
         cb.pack(side="left", padx=(16, 0))
-        Tooltip(cb, "After every tracking run, experiment result and survey analysis, the small result files (tables, graphs, "
-                    "reports - not tracks.csv or videos) are copied to results/<video>/ and committed and pushed to GitHub. "
-                    "Before the first unattended run, push once by hand on this computer so the GitHub sign-in is remembered.")
+        Tooltip(cb, "After every tracking run, feeder-opening search, experiment result and survey analysis, everything needed "
+                    "for the analysis (all tables incl. tracks.csv, graphs, reports, settings; not the videos) is copied to "
+                    "results/<video>/<run>/ and committed and pushed. Big tables are gzip-compressed (.csv.gz, ~10x smaller) "
+                    "and split into parts if needed. Before the first unattended run, push once by hand on this computer so "
+                    "the GitHub sign-in is remembered.")
+        self.results_repo = tk.StringVar(value=app.settings.get("results_repo", ""))
+
+        def _rr(*_):
+            app.settings["results_repo"] = self.results_repo.get().strip()
+            save_settings(app.settings)
+        self.results_repo.trace_add("write", _rr)
+        rr = PathField(f, "Results repo", self.results_repo, kind="dir")
+        rr.pack(fill="x", pady=2)
+        Tooltip(rr, "Leave empty to push results into this repository (results/ folder). For a big colony, results grow by "
+                    "hundreds of MB per day: then clone a separate results repository on this computer and choose its folder here.")
         self.settings_vars: dict[str, tk.StringVar] = {}
         saved = app.settings.get("track_settings", {})
         sf = ttk.LabelFrame(f, text="Tracking settings (hover a name for an explanation; times in seconds, distances in full-frame pixels)")
