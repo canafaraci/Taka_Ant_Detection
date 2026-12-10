@@ -266,6 +266,39 @@ def estimate_note(app) -> str:
     return "(timed on this computer)" if learned else "(rough estimate - gets accurate after the first tracking run on this computer)"
 
 
+# ------------------------------------------------------------------ keep the computer awake while jobs run
+
+_AWAKE: set = set()
+_CAFFEINATE = None
+
+
+def keep_awake(reason: str, on: bool) -> None:
+    """Stop the computer from going to sleep by itself while any job or the queue runs (the screen may still turn off).
+    Windows: SetThreadExecutionState; macOS: caffeinate. It cannot stop a shutdown by a person, a power cut or a forced
+    Windows Update restart."""
+    global _CAFFEINATE
+    before = bool(_AWAKE)
+    (_AWAKE.add if on else _AWAKE.discard)(reason)
+    now = bool(_AWAKE)
+    if now == before:
+        return
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            ES_CONTINUOUS, ES_SYSTEM_REQUIRED, ES_AWAYMODE_REQUIRED = 0x80000000, 0x00000001, 0x00000040
+            flags = ES_CONTINUOUS | (ES_SYSTEM_REQUIRED | ES_AWAYMODE_REQUIRED if now else 0)
+            if not ctypes.windll.kernel32.SetThreadExecutionState(flags) and now:
+                ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+        elif sys.platform == "darwin":
+            if now and _CAFFEINATE is None:
+                _CAFFEINATE = subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+            elif not now and _CAFFEINATE is not None:
+                _CAFFEINATE.terminate()
+                _CAFFEINATE = None
+    except Exception:
+        pass
+
+
 # ------------------------------------------------------------------ job runner (one job at a time)
 
 class Runner:
@@ -315,22 +348,37 @@ class Runner:
             else:
                 self.app.log(f"Estimated time: {fmt_dur(tot)} {estimate_note(self.app)}\n")
         self.app.set_status(title, running=True)
+        keep_awake("job", True)
         self._fill()
         if not self._polling:
             self._polling = True
             self.app.after(200, self._poll)
 
+    LIGHT = ("publish-results",)          # quick steps that may run next to tracking (one at a time)
+
     def _fill(self) -> None:
-        while self.steps:
-            nxt = self.steps[0]
-            if self.procs:
-                together = nxt[0] == "track-ants" and all(p["args"][0] == "track-ants" for p in self.procs.values())
-                if not together or len(self.procs) >= self.parallel:
+        i = 0
+        while i < len(self.steps):
+            nxt = self.steps[i]
+            kinds = [p["args"][0] for p in self.procs.values()]
+            heavy = [k for k in kinds if k not in self.LIGHT]
+            if nxt[0] in self.LIGHT:
+                if any(k in self.LIGHT for k in kinds) or any(k != "track-ants" for k in heavy):
+                    i += 1                                 # wait for the other publish / a non-tracking step
+                    continue
+                self._start(self.steps.pop(i))
+                continue
+            if nxt[0] == "track-ants":
+                if any(k != "track-ants" for k in heavy) or len(heavy) >= self.parallel:
                     break
-            self._start(self.steps.pop(0))
-            if nxt[0] != "track-ants":
+                self._start(self.steps.pop(i))
+                continue
+            if self.procs:                                 # any other step runs alone
                 break
+            self._start(self.steps.pop(i))
+            break
         if not self.procs and not self.steps:
+            keep_awake("job", False)
             self.regroup_log()
             if getattr(self, "failed", False):
                 self.app.set_status("Stopped / failed - see log", running=False)
@@ -344,14 +392,16 @@ class Runner:
     def _start(self, args: list[str]) -> None:
         wid = next(i for i in range(1, 100) if i not in self.procs)
         self.step_no += 1
-        for p in self.procs.values():                      # timings of runs sharing the computer are not learned
-            p["solo"] = False
+        light = args[0] in self.LIGHT
+        if not light:
+            for p in self.procs.values():                  # timings of runs sharing the computer are not learned
+                p["solo"] = False
         cmd = [sys.executable, str(FINAL / "pipeline.py"), *args]
         pre = f"[{wid}] " if self.parallel > 1 else ""
         self.app.log(pre + "$ " + " ".join(f'"{c}"' if " " in c else c for c in cmd[1:]) + "\n")
         env = dict(os.environ, PYTHONUNBUFFERED="1")
         proc = subprocess.Popen(cmd, cwd=str(REPO), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
-        self.procs[wid] = dict(proc=proc, args=args, t0=time.time(), obs=dict(done_before=0, hour=None), solo=not self.procs,
+        self.procs[wid] = dict(proc=proc, args=args, t0=time.time(), obs=dict(done_before=0, hour=None), solo=not light and not any(q["args"][0] not in self.LIGHT for q in self.procs.values()),
                                frac=0.0, left=None, idx=self.step_no)
         self.bufs[self.step_no] = ["$ " + " ".join(f'"{c}"' if " " in c else c for c in cmd[1:]) + "\n"]
         threading.Thread(target=self._pump, args=(wid, proc), daemon=True).start()
@@ -378,6 +428,7 @@ class Runner:
                         self.done_steps += 1
                         if p["solo"]:
                             self.learn(p)
+                        self.publish_after(p["args"])
                         self._fill()
                     else:
                         self.app.log(f"\n{'[' + str(wid) + '] ' if self.parallel > 1 else ''}[stopped with exit code {code}]\n")
@@ -396,6 +447,17 @@ class Runner:
             self.app.after(200, self._poll)
         else:
             self._polling = False
+
+    def publish_after(self, args: list[str]) -> None:
+        """Results to git: as soon as a tracking run, experiment results or a survey analysis is finished."""
+        if not self.app.settings.get("auto_publish", True):
+            return
+        kind = args[0]
+        out = _arg(args, "--output") if kind in ("track-ants", "experiment-results") else \
+            _arg(args, "--survey") if kind == "analyze-survey" else None
+        if out:
+            self.steps.insert(0, ["publish-results", "--", "--run", out])
+            self.n_steps += 1
 
     def regroup_log(self) -> None:
         """After runs side by side, rewrite the log step by step in time order (1st feeding period, 2nd, ...)."""
@@ -416,7 +478,8 @@ class Runner:
                     pass
             mt = re.search(r"_trial(\d+)", first)
             name = f"feeding period {int(mt.group(1))}" if mt else ("results" if "experiment-results" in first else
-                                                                    "feeder openings" if "detect-feeders" in first else f"step {idx}")
+                                                                    "feeder openings" if "detect-feeders" in first else
+                                                                    "to GitHub" if "publish-results" in first else f"step {idx}")
             self.app.log(f"\n----- {name}{win} -----\n")
             for ln in lines:
                 self.app.log(ln)
@@ -499,6 +562,7 @@ class Runner:
     def stop(self) -> None:
         if self.procs:
             self.steps = []
+            keep_awake("job", False)
             for p in self.procs.values():
                 p["proc"].terminate()
             self.app.log("\n[stop requested]\n")
@@ -852,6 +916,17 @@ class TrackTab(ttk.Frame):
         ttk.Combobox(o, textvariable=self.search, values=["motion", "full"], width=7, state="readonly").pack(side="left")
         Tooltip(l_, "motion: between whole-tray searches, only search where something moved (much faster when most of the tray is "
                     "still). full: search the whole tray every time (the old way, for comparison).")
+        self.auto_publish = tk.BooleanVar(value=app.settings.get("auto_publish", True))
+
+        def _ap(*_):
+            app.settings["auto_publish"] = bool(self.auto_publish.get())
+            save_settings(app.settings)
+        self.auto_publish.trace_add("write", _ap)
+        cb = ttk.Checkbutton(o, text="Results to GitHub after each run", variable=self.auto_publish)
+        cb.pack(side="left", padx=(16, 0))
+        Tooltip(cb, "After every tracking run, experiment result and survey analysis, the small result files (tables, graphs, "
+                    "reports - not tracks.csv or videos) are copied to results/<video>/ and committed and pushed to GitHub. "
+                    "Before the first unattended run, push once by hand on this computer so the GitHub sign-in is remembered.")
         self.settings_vars: dict[str, tk.StringVar] = {}
         saved = app.settings.get("track_settings", {})
         sf = ttk.LabelFrame(f, text="Tracking settings (hover a name for an explanation; times in seconds, distances in full-frame pixels)")
@@ -1252,6 +1327,13 @@ class QueueTab(ttk.Frame):
             ttk.Button(b, text=text, command=cmd).pack(side="left", padx=(0, 6))
         c = ttk.Frame(f)
         c.pack(fill="x", pady=(12, 0))
+        self.autostart = tk.BooleanVar(value=self.startup_file().exists() if self.startup_file() else False)
+        ab = ttk.Checkbutton(f, text="After a restart, open the app by itself and continue the queue (Windows)",
+                             variable=self.autostart, command=self.set_autostart)
+        ab.pack(anchor="w", pady=(8, 0))
+        Tooltip(ab, "Puts a small starter in your Windows Startup folder. After a restart and sign-in, the app opens and an "
+                    "unfinished queue continues after a 60-second countdown (press Stop queue to cancel). Windows still needs "
+                    "someone to sign in after a restart unless it signs in automatically.")
         ttk.Button(c, text="Start queue", command=self.start).pack(side="left")
         ttk.Button(c, text="Stop queue", command=self.stop).pack(side="left", padx=6)
         self.total = ttk.Label(c, text="", foreground="#555")
@@ -1263,6 +1345,42 @@ class QueueTab(ttk.Frame):
             "closing the app it is still here (an interrupted video runs again). Leave the computer on and awake while it runs.")
         ).pack(anchor="w", pady=(10, 0))
         self.refresh()
+        if app.settings.get("queue_running") and any(it["status"] == "waiting" for it in self.items):
+            self._countdown = 60
+            self.app.after(1500, self.resume_countdown)
+
+    # -- restart handling
+    def startup_file(self) -> Path | None:
+        if sys.platform != "win32" or not os.environ.get("APPDATA"):
+            return None
+        return Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "AntTracker-continue-queue.bat"
+
+    def set_autostart(self):
+        f = self.startup_file()
+        if f is None:
+            self.autostart.set(False)
+            return messagebox.showinfo("Queue", "This works on Windows only.")
+        try:
+            if self.autostart.get():
+                f.write_text(f'@echo off\r\ncd /d "{REPO}"\r\nstart "" "{REPO / "Ant Tracker.bat"}"\r\n')
+            elif f.exists():
+                f.unlink()
+        except OSError as e:
+            messagebox.showerror("Queue", f"Could not change the Startup folder: {e}")
+
+    def resume_countdown(self):
+        if self.running or self.app.runner.busy or not self.app.settings.get("queue_running"):
+            return
+        if self._countdown <= 0:
+            self.app.log("Continuing the queue after a restart.\n")
+            return self.start()
+        try:
+            self.app.nb.select(self)
+        except Exception:
+            pass
+        self.app.set_status(f"The queue was interrupted - it continues in {self._countdown} s (press Stop queue to cancel)", running=False)
+        self._countdown -= 1
+        self.app.after(1000, self.resume_countdown)
 
     # -- list handling
     def save(self):
@@ -1384,11 +1502,19 @@ class QueueTab(ttk.Frame):
         if self.app.track.setting_args() is None:
             return
         self.running = True
+        self.app.settings["queue_running"] = True
+        save_settings(self.app.settings)
+        keep_awake("queue", True)
         self.next_item()
 
     def stop(self):
+        self.app.settings["queue_running"] = False
+        save_settings(self.app.settings)
+        self._countdown = -1
         if not self.running:
+            self.app.set_status("Queue stopped", running=False)
             return
+        keep_awake("queue", False)
         self.running = False
         self.app.runner.stop()
         self.refresh()
@@ -1406,6 +1532,9 @@ class QueueTab(ttk.Frame):
         it = next((x for x in self.items if x["status"] == "waiting"), None)
         if it is None:
             self.running = False
+            self.app.settings["queue_running"] = False
+            save_settings(self.app.settings)
+            keep_awake("queue", False)
             self.refresh()
             self.app.set_status("Queue finished", running=False)
             return

@@ -30,6 +30,7 @@ TOOLS: dict[str, list[str]] = {
     "trace-video": ["-m", "roi_ant_tracker.trace_video"],
     "experiment-results": ["-m", "roi_ant_tracker.experiment_results"],
     "detect-feeders": ["-m", "roi_ant_tracker.feeder_schedule"],
+    "publish-results": ["-m", "roi_ant_tracker.publish_results"],
     "app": [str(PIPELINE_ROOT / "app" / "ant_app.py")],
 }
 
