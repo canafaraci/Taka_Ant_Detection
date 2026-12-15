@@ -1,0 +1,9 @@
+trial,open_s,close_s,feeder,open_strength,close_strength,source,note
+1,1167.4,1778.3,feeder_right,7.0,8.0,lid movement,
+2,2966.2,3579.4,feeder_left,13.9,14.2,lid movement,
+3,4766.3,5379.3,feeder_left,13.9,14.0,lid movement,
+4,6567.5,7178.3,feeder_right,7.4,7.9,lid movement,
+5,8367.2,8980.5,feeder_left,13.9,13.9,lid movement,
+6,10168.4,10778.9,feeder_right,7.2,7.9,lid movement,
+7,11968.3,12578.7,feeder_right,7.5,8.0,lid movement,
+8,13767.0,13985.3,feeder_left,13.9,,lid movement,video ends while open
