@@ -1,0 +1,9 @@
+period,opens,closes,opened,visits_left,visits_right,hidden_closed_left,hidden_closed_right,first_entry_s,ants_inside_opened,share_at_opened,share_left_before_opening,ants_on_tray,data,notes
+1,0:00:00,0:08:19,right,0,6,8,4,34.8,0.45,0.6,,8.29,tracking,already open when the video started
+2,0:28:08,0:38:19,right,0,6,8,4,0.9,1.65,0.81,0.23,11.86,tracking,
+3,0:58:08,1:08:19,right,0,4,6,0,58.4,0.82,0.94,0.32,7.79,tracking,
+4,1:28:08,1:38:19,right,0,15,3,5,26.7,1.42,0.75,0.53,8.06,tracking,
+5,1:58:08,2:08:19,right,0,10,7,15,1.4,0.88,0.71,0.23,6.45,tracking,
+6,2:28:08,2:38:20,right,0,6,12,2,1.0,0.69,0.31,0.62,8.13,tracking,
+7,2:58:08,3:08:20,right,0,2,9,0,188.3,0.53,0.3,1.0,4.49,tracking,
+8,3:28:08,3:38:20,right,0,1,1,7,370.0,0.4,0.87,0.0,5.24,tracking,
