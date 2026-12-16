@@ -1,0 +1,14 @@
+feeder,track_id_in,track_id_out,enter_frame,enter_sec,exit_frame,exit_sec,duration_sec
+feeder_left,6,6,4996,499.6,8852,885.2,385.6
+feeder_left,2,2,8324,832.4,9352,935.2,102.8
+feeder_right,18,18,9304,930.4,9432,943.2,12.8
+feeder_left,6,6,9024,902.4,9412,941.2,38.8
+feeder_left,17,17,9616,961.6,10192,1019.2,57.6
+feeder_left,2,2,9616,961.6,10152,1015.2,53.6
+feeder_left,2,2,10400,1040.0,10452,1045.2,5.2
+feeder_left,6,6,10410,1041.0,10616,1061.6,20.6
+feeder_left,7,7,10856,1085.6,11452,1145.2,59.6
+feeder_left,2,2,11256,1125.6,11572,1157.2,31.6
+feeder_left,17,17,11444,1144.4,11582,1158.2,13.8
+feeder_left,17,,12726,1272.6,,,
+feeder_left,7,,12726,1272.6,,,
