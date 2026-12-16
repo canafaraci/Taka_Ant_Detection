@@ -1,0 +1,9 @@
+trial,tap,open,close,opened,chance_left,rich,opened_rich,tap_s,open_s,close_s,coverage_before,coverage_cue,coverage_open,source_open,share_left_before,share_left_cue,share_at_opened_open,ants_inside_opened,entries_opened,entries_closed,visits_open,first_entry_s,ants_on_tray_open,share_last_opened_cue,notes
+1,,,,feeder_left,0.7,feeder_left,1,963.2,1023.2,1628.8,1.0,1.0,1.0,tracking,0.35,0.31,0.42,1.19,7,2,7,15.2,6.19,,
+2,,,,feeder_right,0.7,feeder_left,0,2760.8,2820.8,3431.9,1.0,1.0,1.0,tracking,1.0,0.5,1.0,0.06,0,0,0,,8.2,0.5,
+3,,,,feeder_left,0.7,feeder_left,1,4562.9,4622.9,5229.0,1.0,1.0,1.0,tracking,0.34,1.0,0.93,0.64,4,1,4,28.1,4.11,0.0,
+4,,,,feeder_right,0.7,feeder_left,0,6360.4,6420.4,7031.9,1.0,1.0,1.0,tracking,0.0,0.0,0.88,1.09,8,0,8,101.8,3.6,0.0,
+5,,,,feeder_right,0.7,feeder_left,0,8160.0,8220.0,8831.8,1.0,1.0,1.0,tracking,0.32,0.99,0.68,0.81,7,0,7,213.0,7.54,0.01,
+6,,,,feeder_right,0.7,feeder_left,0,9960.9,10020.9,10629.5,1.0,1.0,1.0,tracking,1.0,1.0,0.37,0.44,3,0,3,324.1,4.43,0.0,
+7,,,,feeder_right,0.7,feeder_left,0,11762.5,11822.5,12432.4,1.0,1.0,1.0,tracking,0.14,0.48,0.82,1.27,4,2,4,79.1,7.13,0.52,
+8,,,,feeder_right,0.7,feeder_left,0,13560.6,13620.6,13984.5,1.0,1.0,1.0,tracking,0.3,0.41,0.63,1.05,6,0,6,44.4,7.34,0.59,video ends while open
