@@ -1,0 +1,69 @@
+frame,t_sec,event,track_id,x,y,note
+0,0.0,born,1,574,1408,start
+0,0.0,born,2,2913,1912,start
+0,0.0,born,3,2607,1727,start
+0,0.0,born,4,1093,532,start
+0,0.0,born,5,2268,2099,start
+0,0.0,born,6,453,1617,start
+220,22.0,born,7,2642,1696,from_feeder_right (inside before tracking started; counts once it moves away)
+258,25.8,merged,3,2637,1706,with 7
+274,27.4,lost,5,1789,2108,
+338,33.8,split,3,2657,1700,
+340,34.0,refound,5,1640,2067,lost 6.6s
+378,37.8,into_feeder,3,2728,1707,feeder_right
+220,22.0,out_of_feeder,7,2642,1696,feeder_right
+404,40.4,into_feeder,7,2670,1701,feeder_right
+436,43.6,exit_cancelled,3,2685,1699,feeder_right: vanished at the rim before moving away
+624,62.4,exit_cancelled,3,2788,1485,feeder_right: vanished at the rim before moving away
+664,66.4,exit_cancelled,3,2682,1696,feeder_right: vanished at the rim before moving away
+740,74.0,out_of_feeder,3,2687,1474,feeder_right
+1012,101.2,lost,5,1227,1920,
+1012,101.2,refound,5,1217,1905,lost 0.0s
+1092,109.2,lost,2,3172,1983,
+1092,109.2,refound,2,3173,2002,lost 0.0s
+1660,166.0,into_feeder,5,865,1700,feeder_left
+1670,167.0,born,8,1782,554,nest
+1686,168.6,into_nest,8,1779,549,
+1694,169.4,back_from_nest_entrance,8,1776,542,
+1708,170.8,into_nest,8,1772,536,
+1712,171.2,lost,1,579,870,
+1712,171.2,refound,1,586,882,lost 0.0s
+1732,173.2,back_from_nest_entrance,8,1745,537,
+1748,174.8,lost,8,1739,536,
+1762,176.2,refound,8,1722,536,lost 1.4s
+1882,188.2,lost,8,1660,538,
+1886,188.6,refound,8,1648,530,lost 0.4s
+1820,182.0,out_of_feeder,7,2657,1695,feeder_right
+1982,198.2,lost,8,1646,432,
+1986,198.6,refound,8,1646,421,lost 0.4s
+1992,199.2,lost,2,3174,1713,
+1992,199.2,refound,2,3162,1730,lost 0.0s
+2242,224.2,lost,7,2585,1650,
+2246,224.6,refound,7,2586,1649,lost 0.4s
+2252,225.2,lost,7,2586,1649,
+2260,226.0,refound,7,2585,1649,lost 0.8s
+2272,227.2,lost,7,2585,1649,
+2280,228.0,refound,7,2585,1647,lost 0.8s
+2312,231.2,lost,7,2585,1648,
+2352,235.2,refound,7,2549,1556,lost 4.0s
+2358,235.8,lost,7,2549,1556,
+2372,237.2,lost,3,2745,2003,
+2372,237.2,refound,3,2736,1989,lost 0.0s
+2420,242.0,refound,7,2582,1643,lost 6.2s
+2660,266.0,out_of_feeder,5,765,1483,feeder_left
+2700,270.0,marked_dead,6,452,1620,fixed mark (seen in most full searches)
+2700,270.0,marked_dead,4,1100,524,fixed mark (seen in most full searches)
+2700,270.0,marked_dead,7,2556,1556,fixed mark (seen in most full searches)
+2704,270.4,into_feeder,3,2770,1698,feeder_right
+2750,275.0,into_feeder,5,703,1583,feeder_left
+2768,276.8,into_nest,2,1886,535,
+2778,277.8,merged,8,719,366,with 1
+2780,278.0,split,8,739,375,
+2780,278.0,brief_hide_ignored,5,682,1625,feeder_left 3.0s
+2762,276.2,out_of_feeder,3,2556,1567,feeder_right
+3072,307.2,lost,8,798,453,
+3072,307.2,refound,8,817,427,lost 0.0s
+3502,350.2,lost,8,1584,594,
+3502,350.2,refound,8,1576,581,lost 0.0s
+3670,367.0,lost,8,1649,528,
+3672,367.2,refound,8,1654,536,lost 0.2s
