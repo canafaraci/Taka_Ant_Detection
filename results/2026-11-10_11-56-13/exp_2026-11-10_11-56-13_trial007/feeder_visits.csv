@@ -1,0 +1,5 @@
+feeder,track_id_in,track_id_out,enter_frame,enter_sec,exit_frame,exit_sec,duration_sec
+feeder_right,8,8,110854,11085.4,112162,11216.2,130.8
+feeder_left,7,7,109046,10904.6,114142,11414.2,509.6
+feeder_left,4,4,116046,11604.6,116442,11644.2,39.6
+feeder_left,7,7,117834,11783.4,118002,11800.2,16.8
