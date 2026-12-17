@@ -1,0 +1,11 @@
+track_id,born,born_sec,final_state,frames_listed,frames_seen,path_px,mean_speed_px_s,feeder_visits,mean_p_ant
+1,start,6859.6,dead,4857,282,112.3,1.99,0,0.951
+2,start,6859.6,dead,4857,282,107.9,1.91,0,0.977
+3,start,6859.6,dead,4857,132,77.5,2.94,0,0.693
+4,start,6859.6,dead,4857,118,67.9,2.88,0,0.626
+5,start,6859.6,dead,4857,277,176.7,3.19,0,0.633
+8,from_feeder_left,7059.6,feeder,1391,955,2269.6,11.88,8,0.835
+10,from_feeder_left,7133.6,dead,2853,1085,614.0,2.83,0,0.886
+11,from_feeder_right,7157.6,nest,794,581,1969.8,16.95,0,0.96
+12,from_feeder_left,7511.6,feeder,701,503,498.8,4.96,2,0.895
+13,from_feeder_left,7675.6,feeder,18,17,33.6,9.89,1,0.833
