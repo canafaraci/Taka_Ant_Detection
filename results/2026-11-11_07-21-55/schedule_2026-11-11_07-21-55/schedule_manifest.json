@@ -1,0 +1,8 @@
+{
+  "video": "M:\\2026-11-11_07-21-55.mp4",
+  "tracking_zones": "FINAL\\runs\\zones\\pilot\\tracking_zones.json",
+  "period_min": 30.0,
+  "open_min": 10.0,
+  "keyframe_step_s": 23.399999999999977,
+  "notes": []
+}
