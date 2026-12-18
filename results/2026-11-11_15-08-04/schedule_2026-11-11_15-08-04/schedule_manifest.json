@@ -1,0 +1,16 @@
+{
+  "video": "M:\\2026-11-11_15-08-04.mp4",
+  "tracking_zones": "FINAL\\runs\\zones\\pilot\\tracking_zones.json",
+  "period_min": 30.0,
+  "open_min": 10.0,
+  "keyframe_step_s": 21.800000000000182,
+  "notes": [
+    "extra opening at 2310 s (feeder_left) outside the rhythm",
+    "extra opening at 13934 s (feeder_right) outside the rhythm",
+    "unpaired lid movement at 1057 s in feeder_left (strength 38.6)",
+    "unpaired lid movement at 1067 s in feeder_right (strength 77.3)",
+    "unpaired lid movement at 2505 s in feeder_left (strength 7.4)",
+    "unpaired lid movement at 2510 s in feeder_right (strength 41.9)",
+    "unpaired lid movement at 3746 s in feeder_left (strength 12.5)"
+  ]
+}
