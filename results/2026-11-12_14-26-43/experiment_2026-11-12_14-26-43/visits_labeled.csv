@@ -1,0 +1,131 @@
+period,feeder,counted,phase,enter_time,exit_time,duration_sec,min_after_opening,enter_sec,exit_sec,trial,run
+1,feeder_right,hidden at a closed cup,before opening,0:00:45,0:02:46,121.2,-2.92,45.2,166.4,,exp_2026-11-12_14-26-43_trial001
+1,feeder_left,visit (feeder open),while open,0:11:17,0:12:20,63.0,7.62,677.4,740.4,1,exp_2026-11-12_14-26-43_trial001
+1,feeder_left,hidden at a closed cup,after closing,0:15:13,0:16:05,52.2,11.55,913.2,965.4,,exp_2026-11-12_14-26-43_trial001
+2,feeder_right,hidden at a closed cup,before opening,0:30:58,0:32:50,111.8,-2.63,1858.0,1969.8,,exp_2026-11-12_14-26-43_trial002
+2,feeder_right,hidden at a closed cup,before opening,0:33:30,0:34:14,43.6,-0.1,2010.2,2053.8,,exp_2026-11-12_14-26-43_trial002
+2,feeder_left,visit (feeder open),while open,0:39:10,0:39:38,27.6,5.57,2350.2,2377.8,2,exp_2026-11-12_14-26-43_trial002
+2,feeder_left,visit (feeder open),while open,0:39:40,0:40:21,41.0,6.08,2380.4,2421.4,2,exp_2026-11-12_14-26-43_trial002
+2,feeder_left,visit (feeder open),while open,0:40:18,0:40:41,22.8,6.7,2417.8,2440.6,2,exp_2026-11-12_14-26-43_trial002
+2,feeder_right,hidden at a closed cup,after closing,0:43:59,0:44:40,40.6,10.39,2639.2,2679.8,,exp_2026-11-12_14-26-43_trial002
+3,feeder_left,hidden at a closed cup,before opening,1:03:04,1:03:13,8.6,-0.58,3784.2,3792.8,,exp_2026-11-12_14-26-43_trial003
+3,feeder_right,hidden at a closed cup,while open,1:05:15,1:05:47,31.8,1.6,3915.0,3946.8,,exp_2026-11-12_14-26-43_trial003
+3,feeder_right,hidden at a closed cup,while open,1:06:15,1:06:21,6.2,2.59,3974.6,3980.8,,exp_2026-11-12_14-26-43_trial003
+3,feeder_left,visit (feeder open),while open,1:07:36,1:07:53,17.4,3.95,4055.8,4073.2,3,exp_2026-11-12_14-26-43_trial003
+3,feeder_left,visit (feeder open),while open,1:08:02,1:08:27,25.2,4.38,4081.6,4106.8,3,exp_2026-11-12_14-26-43_trial003
+3,feeder_right,hidden at a closed cup,while open,1:08:40,1:09:43,63.2,5.01,4119.6,4182.8,,exp_2026-11-12_14-26-43_trial003
+3,feeder_right,hidden at a closed cup,while open,1:10:04,1:11:25,81.0,6.42,4203.8,4284.8,,exp_2026-11-12_14-26-43_trial003
+3,feeder_right,hidden at a closed cup,while open,1:12:23,1:12:39,16.0,8.73,4342.8,4358.8,,exp_2026-11-12_14-26-43_trial003
+3,feeder_right,hidden at a closed cup,while open,1:12:23,1:12:39,16.0,8.73,4342.8,4358.8,,exp_2026-11-12_14-26-43_trial003
+4,feeder_left,hidden at a closed cup,before opening,1:31:58,1:32:04,6.0,-1.63,5517.8,5523.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,before opening,1:32:11,1:33:54,102.4,-1.41,5531.4,5633.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,while open,1:33:37,1:40:10,392.8,0.02,5617.0,6009.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,while open,1:33:37,1:40:21,403.8,0.02,5617.0,6020.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,while open,1:39:04,1:40:30,86.2,5.46,5943.6,6029.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,while open,1:40:28,1:40:40,12.2,6.86,6027.6,6039.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,while open,1:40:28,1:41:08,40.2,6.86,6027.6,6067.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,while open,1:40:36,1:41:10,33.6,7.01,6036.2,6069.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,while open,1:40:48,1:42:18,90.0,7.2,6047.8,6137.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,while open,1:41:09,1:42:29,79.6,7.55,6069.0,6148.6,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,after closing,1:44:03,1:44:58,54.4,10.46,6243.4,6297.8,,exp_2026-11-12_14-26-43_trial004
+4,feeder_left,hidden at a closed cup,after closing,1:44:03,,,10.46,6243.4,,,exp_2026-11-12_14-26-43_trial004
+4,feeder_right,hidden at a closed cup,after closing,1:45:23,1:46:20,56.8,11.79,6323.0,6379.8,,exp_2026-11-12_14-26-43_trial004
+5,feeder_right,hidden at a closed cup,before opening,2:01:54,2:02:02,7.6,-1.7,7314.4,7322.0,,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,hidden at a closed cup,before opening,2:02:56,2:03:18,21.8,-0.67,7376.2,7398.0,,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,hidden at a closed cup,before opening,2:02:56,2:03:18,21.8,-0.67,7376.2,7398.0,,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,hidden at a closed cup,before opening,2:02:56,2:06:32,215.8,-0.67,7376.2,7592.0,,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,hidden at a closed cup,before opening,2:03:30,2:06:44,193.6,-0.1,7410.4,7604.0,,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:06:11,2:06:54,43.0,2.58,7571.0,7614.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:06:39,2:07:02,23.4,3.04,7598.6,7622.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:06:56,2:07:12,16.4,3.33,7615.6,7632.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:07:03,2:08:02,58.8,3.45,7623.2,7682.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:07:30,2:09:48,137.6,3.9,7650.4,7788.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_left,hidden at a closed cup,while open,2:08:12,2:08:26,13.6,4.6,7692.4,7706.0,,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:09:08,2:10:14,65.6,5.54,7748.4,7814.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:09:42,2:10:22,39.6,6.1,7782.4,7822.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:09:57,2:10:23,25.6,6.35,7797.4,7823.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:10:37,2:10:58,21.0,7.01,7837.0,7858.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:10:37,2:11:42,65.0,7.01,7837.0,7902.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:11:41,2:13:16,95.2,8.08,7900.8,7996.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,visit (feeder open),while open,2:11:47,2:15:40,233.4,8.18,7906.6,8140.0,5,exp_2026-11-12_14-26-43_trial005
+5,feeder_left,hidden at a closed cup,while open,2:12:20,2:12:40,19.6,8.74,7940.4,7960.0,,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,hidden at a closed cup,after closing,2:14:39,2:15:44,64.2,11.05,8079.4,8143.6,,exp_2026-11-12_14-26-43_trial005
+5,feeder_right,hidden at a closed cup,after closing,2:14:39,2:16:42,122.6,11.05,8079.4,8202.0,,exp_2026-11-12_14-26-43_trial005
+6,feeder_right,hidden at a closed cup,before opening,2:30:53,2:31:21,27.8,-2.73,9052.8,9080.6,,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,hidden at a closed cup,before opening,2:31:16,2:31:33,16.4,-2.34,9076.2,9092.6,,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,hidden at a closed cup,before opening,2:31:45,2:31:59,13.8,-1.87,9104.8,9118.6,,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,hidden at a closed cup,before opening,2:31:56,2:32:17,20.2,-1.67,9116.4,9136.6,,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,hidden at a closed cup,before opening,2:32:04,2:32:19,15.0,-1.55,9123.6,9138.6,,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:33:44,2:36:03,138.6,0.12,9224.0,9362.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:33:45,2:37:55,249.6,0.14,9225.0,9474.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:35:58,2:38:04,126.6,2.35,9357.6,9484.2,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:38:38,2:38:43,4.4,5.03,9518.2,9522.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:38:43,2:38:53,10.0,5.1,9522.6,9532.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:38:50,2:39:13,22.4,5.22,9530.2,9552.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:39:12,2:39:35,22.8,5.58,9551.8,9574.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:41:14,2:42:17,62.2,7.63,9674.4,9736.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:41:47,2:42:31,43.2,8.18,9707.4,9750.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,visit (feeder open),while open,2:43:35,2:44:03,27.8,9.97,9814.8,9842.6,6,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,hidden at a closed cup,after closing,2:44:55,2:44:59,4.0,11.31,9895.4,9899.4,,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,hidden at a closed cup,after closing,2:45:38,2:45:53,14.8,12.02,9937.8,9952.6,,exp_2026-11-12_14-26-43_trial006
+6,feeder_right,hidden at a closed cup,after closing,2:46:30,,,12.89,9990.0,,,exp_2026-11-12_14-26-43_trial006
+7,feeder_right,hidden at a closed cup,before opening,3:00:44,3:01:11,26.4,-2.88,10844.2,10870.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,before opening,3:00:57,3:01:11,13.8,-2.66,10857.4,10871.2,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,before opening,3:01:15,3:01:20,5.0,-2.36,10875.2,10880.2,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,before opening,3:01:19,3:01:24,5.2,-2.29,10879.2,10884.4,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,before opening,3:01:31,3:01:37,5.6,-2.1,10891.0,10896.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,before opening,3:01:47,3:02:47,59.8,-1.83,10906.8,10966.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,before opening,3:01:47,3:03:21,93.8,-1.83,10906.8,11000.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,before opening,3:02:21,3:03:51,89.6,-1.26,10941.0,11030.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,before opening,3:03:13,3:04:46,93.0,-0.39,10993.4,11086.4,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:03:44,3:05:27,102.8,0.12,11023.8,11126.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:03:54,3:05:34,99.4,0.29,11034.2,11133.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:04:17,3:08:51,273.6,0.67,11057.0,11330.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:06:06,3:10:26,260.4,2.48,11165.8,11426.2,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:08:12,3:09:59,106.2,4.59,11292.4,11398.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:08:12,3:10:11,118.2,4.59,11292.4,11410.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:10:14,3:13:57,223.0,6.61,11413.6,11636.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:10:26,3:11:23,56.4,6.83,11426.2,11482.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:10:28,3:11:35,67.0,6.85,11428.0,11495.0,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:11:55,3:12:25,30.0,8.3,11514.6,11544.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,visit (feeder open),while open,3:12:54,3:14:12,77.2,9.29,11574.4,11651.6,7,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:14:33,3:14:39,5.2,10.94,11673.4,11678.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:14:39,3:15:24,45.0,11.04,11679.2,11724.2,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:14:39,3:15:33,53.2,11.04,11679.4,11732.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:15:52,3:16:01,8.2,12.26,11752.4,11760.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:16:07,3:16:21,14.0,12.5,11766.6,11780.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:16:08,3:16:15,7.0,12.51,11767.6,11774.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:16:16,3:16:37,20.6,12.65,11776.0,11796.6,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:16:24,,,12.79,11784.2,,,exp_2026-11-12_14-26-43_trial007
+7,feeder_right,hidden at a closed cup,after closing,3:16:26,,,12.82,11785.8,,,exp_2026-11-12_14-26-43_trial007
+8,feeder_right,hidden at a closed cup,before opening,3:31:36,3:31:41,4.8,-2.08,12695.8,12700.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:31:39,3:31:49,9.8,-2.03,12698.8,12708.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:31:47,3:32:13,25.6,-1.9,12707.0,12732.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:31:47,3:32:37,49.6,-1.9,12707.0,12756.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:31:52,3:32:15,22.2,-1.81,12712.4,12734.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:32:30,3:32:45,14.4,-1.18,12750.2,12764.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:32:30,3:32:53,22.4,-1.18,12750.2,12772.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:32:39,3:32:56,16.8,-1.03,12758.8,12775.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:32:48,3:33:01,12.8,-0.88,12767.8,12780.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:32:58,3:33:09,11.0,-0.72,12777.6,12788.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:33:03,3:33:09,5.6,-0.63,12783.0,12788.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,before opening,3:33:36,3:34:19,43.0,-0.09,12815.6,12858.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:34:28,3:34:55,26.4,0.79,12868.2,12894.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:35:38,3:36:17,38.8,1.95,12937.8,12976.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:36:04,3:36:09,5.0,2.38,12963.6,12968.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:36:32,3:36:43,11.0,2.85,12991.6,13002.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:36:47,3:37:05,17.2,3.11,13007.4,13024.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:37:11,3:38:09,57.6,3.5,13031.0,13088.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:38:46,3:39:19,32.8,5.08,13125.8,13158.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:39:01,3:39:15,13.8,5.33,13140.8,13154.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:39:34,3:40:07,33.0,5.88,13173.6,13206.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:40:25,3:41:37,72.0,6.73,13224.6,13296.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:40:25,3:41:41,76.0,6.73,13224.6,13300.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:40:25,3:41:41,75.8,6.73,13224.8,13300.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:40:33,3:42:11,97.6,6.87,13233.0,13330.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:41:35,3:42:57,81.8,7.9,13294.8,13376.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:41:39,3:42:37,58.0,7.96,13298.6,13356.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:42:08,3:42:38,30.0,8.46,13328.4,13358.4,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:42:26,3:43:23,57.0,8.75,13345.6,13402.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,while open,3:43:10,3:46:41,210.4,9.49,13390.2,13600.6,,exp_2026-11-12_14-26-43_trial008
+8,feeder_right,hidden at a closed cup,after closing,3:46:32,,,12.85,13591.6,,,exp_2026-11-12_14-26-43_trial008
