@@ -1,0 +1,9 @@
+period,opens,closes,opened,visits_left,visits_right,hidden_closed_left,hidden_closed_right,first_entry_s,ants_inside_opened,share_at_opened,share_left_before_opening,ants_on_tray,data,notes
+1,0:00:00,0:02:26,left,0,0,0,4,,0.0,0.09,,4.63,tracking,already open when the video started
+2,0:22:13,0:32:13,right,0,5,2,1,242.0,0.39,1.0,1.0,2.3,tracking,"no lid movement found: check the video (or let the Experiment tab decide from ant visits); feeder decided from ant entries {'feeder_left': 0, 'feeder_right': 5}"
+3,0:52:13,1:02:13,right,0,4,0,0,260.4,0.11,1.0,,1.53,tracking,"no lid movement found: check the video (or let the Experiment tab decide from ant visits); feeder decided from ant entries {'feeder_left': 0, 'feeder_right': 4}"
+4,1:22:13,1:32:25,right,0,0,10,1,,0.0,0.05,0.6,3.28,tracking,
+5,1:52:13,2:02:25,right,0,7,9,3,218.4,0.81,0.53,0.26,5.63,tracking,
+6,2:22:14,2:32:27,right,0,1,7,3,600.8,0.07,0.06,0.26,6.32,tracking,
+7,2:52:14,3:02:26,right,0,4,1,0,419.0,0.39,0.63,1.0,4.06,tracking,
+8,3:22:14,3:32:26,right,0,4,10,0,52.4,0.78,0.55,0.54,4.57,tracking,

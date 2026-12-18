@@ -1,0 +1,9 @@
+trial,tap,open,close,opened,chance_left,rich,opened_rich,tap_s,open_s,close_s,coverage_before,coverage_cue,coverage_open,source_open,share_left_before,share_left_cue,share_at_opened_open,ants_inside_opened,entries_opened,entries_closed,visits_open,first_entry_s,ants_on_tray_open,share_last_opened_cue,notes
+1,,,,feeder_left,0.7,feeder_left,1,0.0,0.0,146.2,0.0,0.0,1.0,tracking,,,0.09,0.0,0,3,0,,4.63,,already open when the video started
+2,,,,feeder_right,0.7,feeder_left,0,1273.4,1333.4,1933.4,1.0,1.0,1.0,tracking,1.0,1.0,1.0,0.39,5,0,5,242.0,2.3,1.0,"no lid movement found: check the video (or let the Experiment tab decide from ant visits); feeder decided from ant entries {'feeder_left': 0, 'feeder_right': 5}"
+3,,,,feeder_right,0.7,feeder_left,0,3073.4,3133.4,3733.4,1.0,1.0,1.0,tracking,,,1.0,0.11,4,0,4,260.4,1.53,,"no lid movement found: check the video (or let the Experiment tab decide from ant visits); feeder decided from ant entries {'feeder_left': 0, 'feeder_right': 4}"
+4,,,,feeder_right,0.7,feeder_left,0,4873.1,4933.1,5545.1,1.0,1.0,1.0,tracking,0.99,0.6,0.05,0.0,0,6,0,,3.28,0.4,
+5,,,,feeder_right,0.7,feeder_left,0,6672.8,6732.8,7345.3,1.0,1.0,1.0,tracking,0.26,0.26,0.53,0.81,7,7,7,218.4,5.63,0.74,
+6,,,,feeder_right,0.7,feeder_left,0,8473.8,8533.8,9146.6,1.0,1.0,1.0,tracking,1.0,0.26,0.06,0.07,1,4,1,600.8,6.32,0.74,
+7,,,,feeder_right,0.7,feeder_left,0,10273.6,10333.6,10946.0,1.0,1.0,1.0,tracking,1.0,1.0,0.63,0.39,4,1,4,419.0,4.06,0.0,
+8,,,,feeder_right,0.7,feeder_left,0,12073.6,12133.6,12745.7,1.0,1.0,1.0,tracking,0.36,0.54,0.55,0.78,4,6,4,52.4,4.57,0.46,
