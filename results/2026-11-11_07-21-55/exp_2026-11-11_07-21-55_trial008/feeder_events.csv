@@ -1,0 +1,17 @@
+frame,t_sec,feeder,event,track_id,ants_inside
+129250,12925.0,feeder_left,out,10,0
+129602,12960.2,feeder_left,in,1,1
+129730,12973.0,feeder_left,out,1,0
+130770,13077.0,feeder_right,out,36,0
+130942,13094.2,feeder_right,in,36,1
+130990,13099.0,feeder_right,out,36,0
+131190,13119.0,feeder_left,out,49,0
+134654,13465.4,feeder_right,in,36,1
+134686,13468.6,feeder_right,in,10,2
+135210,13521.0,feeder_right,out,36,1
+135244,13524.4,feeder_right,in,36,1
+135270,13527.0,feeder_right,out,10,1
+136270,13627.0,feeder_right,out,36,0
+136502,13650.2,feeder_right,in,36,1
+136590,13659.0,feeder_right,out,36,0
+138850,13885.0,feeder_right,out,56,0
