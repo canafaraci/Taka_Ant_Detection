@@ -1,0 +1,769 @@
+frame,t_sec,event,track_id,x,y,note
+21220,2122.0,born,1,2236,1488,start
+21220,2122.0,born,2,536,2022,start
+21220,2122.0,born,3,2270,340,start
+21220,2122.0,born,4,1093,532,start
+21220,2122.0,born,5,453,1617,start
+21220,2122.0,born,6,682,781,start
+21220,2122.0,born,7,945,1498,start
+21220,2122.0,born,8,2549,1557,start
+21220,2122.0,born,9,1143,2103,start
+21224,2122.4,lost,8,2549,1557,
+21224,2122.4,lost,9,1143,2103,
+21230,2123.0,lost,7,947,1498,
+21232,2123.2,refound,7,946,1498,lost 0.2s
+21232,2123.2,refound,8,2548,1556,lost 0.8s
+21238,2123.8,lost,7,946,1498,
+21238,2123.8,lost,8,2548,1556,
+21240,2124.0,refound,7,945,1497,lost 0.2s
+21240,2124.0,refound,8,2548,1557,lost 0.2s
+21240,2124.0,refound,9,1142,2105,lost 1.6s
+21244,2124.4,lost,8,2548,1557,
+21244,2124.4,lost,9,1142,2105,
+21260,2126.0,refound,8,2548,1557,lost 1.6s
+21260,2126.0,refound,9,1142,2104,lost 1.6s
+21272,2127.2,lost,9,1142,2104,
+21280,2128.0,refound,9,1142,2104,lost 0.8s
+21292,2129.2,lost,9,1142,2104,
+21300,2130.0,refound,9,1143,2104,lost 0.8s
+21312,2131.2,lost,9,1143,2104,
+21320,2132.0,refound,9,1142,2104,lost 0.8s
+21322,2132.2,lost,8,2548,1557,
+21332,2133.2,lost,7,945,1497,
+21332,2133.2,lost,9,1142,2104,
+21340,2134.0,refound,7,945,1497,lost 0.8s
+21340,2134.0,refound,8,2549,1557,lost 1.8s
+21340,2134.0,refound,9,1142,2104,lost 0.8s
+21352,2135.2,lost,7,945,1497,
+21352,2135.2,lost,8,2549,1557,
+21352,2135.2,lost,9,1142,2104,
+21360,2136.0,refound,7,945,1497,lost 0.8s
+21360,2136.0,refound,9,1142,2104,lost 0.8s
+21366,2136.6,refound,8,2548,1556,lost 1.4s
+21372,2137.2,lost,9,1142,2104,
+21380,2138.0,refound,9,1142,2104,lost 0.8s
+21392,2139.2,lost,9,1142,2104,
+21400,2140.0,refound,9,1142,2104,lost 0.8s
+21412,2141.2,lost,6,551,960,
+21412,2141.2,lost,7,945,1497,
+21412,2141.2,lost,9,1142,2104,
+21412,2141.2,refound,6,550,981,lost 0.0s
+21414,2141.4,refound,9,1142,2103,lost 0.2s
+21420,2142.0,refound,7,945,1498,lost 0.8s
+21422,2142.2,lost,2,587,2035,
+21422,2142.2,refound,2,597,2033,lost 0.0s
+21442,2144.2,lost,9,1143,2104,
+21460,2146.0,refound,9,1141,2104,lost 1.8s
+21472,2147.2,lost,9,1141,2104,
+21480,2148.0,refound,9,1141,2104,lost 0.8s
+21482,2148.2,lost,8,2549,1556,
+21486,2148.6,refound,8,2549,1556,lost 0.4s
+21492,2149.2,lost,7,945,1497,
+21492,2149.2,lost,9,1141,2104,
+21494,2149.4,refound,7,946,1498,lost 0.2s
+21500,2150.0,refound,9,1141,2104,lost 0.8s
+21520,2152.0,merged,8,2544,1570,with 1
+21530,2153.0,split,8,2548,1560,
+21532,2153.2,lost,7,945,1498,
+21532,2153.2,lost,9,1141,2103,
+21540,2154.0,merged,8,2548,1573,with 1
+21540,2154.0,refound,7,945,1498,lost 0.8s
+21540,2154.0,refound,9,1141,2103,lost 0.8s
+21542,2154.2,split,8,2549,1560,
+21552,2155.2,lost,7,945,1498,
+21552,2155.2,lost,9,1141,2103,
+21560,2156.0,refound,7,945,1497,lost 0.8s
+21560,2156.0,refound,9,1143,2105,lost 0.8s
+21572,2157.2,lost,7,945,1497,
+21572,2157.2,lost,9,1143,2105,
+21580,2158.0,refound,7,945,1497,lost 0.8s
+21580,2158.0,refound,9,1142,2104,lost 0.8s
+21592,2159.2,lost,7,945,1497,
+21592,2159.2,lost,9,1142,2104,
+21600,2160.0,born,10,868,1697,from_feeder_left (inside before tracking started; counts once it moves away)
+21600,2160.0,refound,9,1142,2105,lost 0.8s
+21604,2160.4,birth_cancelled,10,868,1697,feeder_left: vanished at the rim before moving away
+21612,2161.2,lost,9,1142,2105,
+21620,2162.0,refound,7,945,1497,lost 2.8s
+21620,2162.0,refound,9,1142,2105,lost 0.8s
+21632,2163.2,lost,7,945,1497,
+21632,2163.2,lost,9,1142,2105,
+21640,2164.0,refound,7,945,1498,lost 0.8s
+21640,2164.0,refound,9,1142,2104,lost 0.8s
+21652,2165.2,lost,9,1142,2104,
+21660,2166.0,refound,9,1142,2104,lost 0.8s
+21670,2167.0,merged,8,2554,1576,with 1
+21672,2167.2,lost,7,945,1498,
+21672,2167.2,lost,9,1142,2104,
+21678,2167.8,split,8,2549,1559,
+21680,2168.0,refound,7,945,1498,lost 0.8s
+21680,2168.0,refound,9,1142,2104,lost 0.8s
+21682,2168.2,lost,8,2549,1559,
+21692,2169.2,lost,7,945,1498,
+21692,2169.2,lost,9,1142,2104,
+21700,2170.0,refound,7,945,1497,lost 0.8s
+21700,2170.0,refound,9,1142,2104,lost 0.8s
+21712,2171.2,lost,7,945,1497,
+21712,2171.2,lost,9,1142,2104,
+21720,2172.0,refound,7,945,1498,lost 0.8s
+21720,2172.0,refound,9,1142,2104,lost 0.8s
+21732,2173.2,lost,7,945,1498,
+21732,2173.2,lost,9,1142,2104,
+21734,2173.4,refound,7,946,1499,lost 0.2s
+21740,2174.0,born,11,919,1660,from_feeder_left (inside before tracking started; counts once it moves away)
+21740,2174.0,refound,9,1142,2104,lost 0.8s
+21752,2175.2,lost,7,945,1498,
+21752,2175.2,lost,9,1142,2104,
+21760,2176.0,refound,7,945,1498,lost 0.8s
+21760,2176.0,refound,8,2545,1554,lost 7.8s
+21760,2176.0,refound,9,1142,2104,lost 0.8s
+21764,2176.4,birth_cancelled,11,924,1646,feeder_left: vanished at the rim before moving away
+21770,2177.0,merged,8,2539,1537,with 1
+21772,2177.2,lost,7,945,1498,
+21772,2177.2,lost,9,1142,2104,
+21780,2178.0,split,8,2548,1557,
+21780,2178.0,refound,7,945,1497,lost 0.8s
+21780,2178.0,refound,9,1142,2104,lost 0.8s
+21792,2179.2,lost,7,945,1497,
+21792,2179.2,lost,9,1142,2104,
+21800,2180.0,refound,7,946,1497,lost 0.8s
+21800,2180.0,refound,9,1143,2105,lost 0.8s
+21802,2180.2,born,12,949,1586,from_feeder_left (inside before tracking started; counts once it moves away)
+21812,2181.2,lost,7,946,1497,
+21812,2181.2,lost,9,1143,2105,
+21820,2182.0,refound,9,1142,2104,lost 0.8s
+21832,2183.2,lost,9,1142,2104,
+21840,2184.0,refound,9,1142,2104,lost 0.8s
+21852,2185.2,lost,8,2549,1557,
+21852,2185.2,lost,9,1142,2104,
+21854,2185.4,refound,8,2548,1556,lost 0.2s
+21860,2186.0,refound,9,1142,2104,lost 0.8s
+21868,2186.8,refound,7,1134,1688,lost 5.6s
+21872,2187.2,lost,8,2549,1556,
+21872,2187.2,lost,9,1142,2104,
+21880,2188.0,refound,8,2549,1557,lost 0.8s
+21880,2188.0,refound,9,1142,2104,lost 0.8s
+21802,2180.2,out_of_feeder,12,949,1586,feeder_left
+21892,2189.2,lost,8,2549,1557,
+21892,2189.2,lost,9,1142,2104,
+21900,2190.0,refound,9,1142,2104,lost 0.8s
+21912,2191.2,lost,9,1142,2104,
+21920,2192.0,refound,8,2549,1556,lost 2.8s
+21920,2192.0,refound,9,1142,2104,lost 0.8s
+21932,2193.2,lost,9,1142,2104,
+21940,2194.0,refound,9,1143,2104,lost 0.8s
+21952,2195.2,lost,9,1143,2104,
+21960,2196.0,born,13,946,1498,from_feeder_left (inside before tracking started; counts once it moves away)
+21960,2196.0,refound,9,1143,2105,lost 0.8s
+21962,2196.2,lost,8,2549,1556,
+21964,2196.4,birth_cancelled,13,946,1498,feeder_left: vanished at the rim before moving away
+21972,2197.2,lost,7,1134,1689,
+21972,2197.2,lost,9,1143,2105,
+21974,2197.4,refound,7,1133,1689,lost 0.2s
+21980,2198.0,refound,9,1142,2104,lost 0.8s
+21992,2199.2,lost,6,789,1331,
+21992,2199.2,lost,9,1142,2104,
+21992,2199.2,refound,6,769,1335,lost 0.0s
+22020,2202.0,refound,9,1142,2104,lost 2.8s
+22032,2203.2,lost,7,1131,1686,
+22032,2203.2,lost,9,1142,2104,
+22034,2203.4,refound,7,1133,1688,lost 0.2s
+22040,2204.0,refound,9,1142,2104,lost 0.8s
+22052,2205.2,lost,9,1142,2104,
+22060,2206.0,born,14,945,1498,from_feeder_left (inside before tracking started; counts once it moves away)
+22060,2206.0,refound,9,1142,2104,lost 0.8s
+22064,2206.4,birth_cancelled,14,945,1498,feeder_left: vanished at the rim before moving away
+22072,2207.2,lost,9,1142,2104,
+22080,2208.0,born,15,945,1498,from_feeder_left (inside before tracking started; counts once it moves away)
+22080,2208.0,refound,9,1142,2104,lost 0.8s
+22084,2208.4,into_feeder,12,905,1526,feeder_left
+22084,2208.4,birth_cancelled,15,945,1498,feeder_left: vanished at the rim before moving away
+22092,2209.2,lost,9,1142,2104,
+22100,2210.0,refound,8,2548,1557,lost 13.8s
+22100,2210.0,refound,9,1142,2104,lost 0.8s
+22112,2211.2,lost,8,2548,1557,
+22112,2211.2,lost,9,1142,2104,
+22120,2212.0,refound,8,2548,1557,lost 0.8s
+22120,2212.0,refound,9,1142,2104,lost 0.8s
+22132,2213.2,lost,8,2548,1557,
+22132,2213.2,lost,9,1142,2104,
+22134,2213.4,exit_cancelled,12,850,1487,feeder_left: vanished at the rim before moving away
+22140,2214.0,refound,8,2548,1557,lost 0.8s
+22140,2214.0,refound,9,1142,2104,lost 0.8s
+22142,2214.2,lost,7,1133,1688,
+22144,2214.4,exit_cancelled,12,945,1497,feeder_left: vanished at the rim before moving away
+22144,2214.4,refound,7,1134,1689,lost 0.2s
+22152,2215.2,lost,8,2548,1557,
+22152,2215.2,lost,9,1142,2104,
+22154,2215.4,lost,3,2016,344,
+22156,2215.6,refound,8,2548,1556,lost 0.4s
+22160,2216.0,refound,3,2015,344,lost 0.6s
+22160,2216.0,refound,9,1141,2104,lost 0.8s
+22162,2216.2,lost,8,2548,1556,
+22172,2217.2,lost,9,1141,2104,
+22174,2217.4,refound,8,2548,1556,lost 1.2s
+22180,2218.0,refound,9,1142,2104,lost 0.8s
+22192,2219.2,lost,8,2548,1556,
+22192,2219.2,lost,9,1142,2104,
+22194,2219.4,refound,8,2548,1556,lost 0.2s
+22196,2219.6,lost,3,2016,352,
+22200,2220.0,refound,9,1142,2104,lost 0.8s
+22206,2220.6,lost,2,733,2070,
+22208,2220.8,refound,2,733,2070,lost 0.2s
+22210,2221.0,refound,3,2019,357,lost 1.4s
+22212,2221.2,lost,8,2548,1556,
+22212,2221.2,lost,9,1142,2104,
+22216,2221.6,refound,8,2549,1556,lost 0.4s
+22220,2222.0,refound,9,1142,2104,lost 0.8s
+22232,2223.2,lost,9,1142,2104,
+22240,2224.0,refound,9,1142,2104,lost 0.8s
+22252,2225.2,lost,8,2548,1557,
+22252,2225.2,lost,9,1142,2104,
+22254,2225.4,refound,8,2549,1556,lost 0.2s
+22260,2226.0,refound,9,1142,2104,lost 0.8s
+22262,2226.2,lost,2,733,2072,
+22268,2226.8,into_feeder,6,733,1516,feeder_left
+22268,2226.8,refound,2,734,2072,lost 0.6s
+22272,2227.2,lost,9,1142,2104,
+22280,2228.0,refound,9,1142,2104,lost 0.8s
+22292,2229.2,lost,9,1142,2104,
+22304,2230.4,refound,9,1142,2103,lost 1.2s
+22312,2231.2,lost,9,1142,2103,
+22314,2231.4,refound,9,1142,2103,lost 0.2s
+22322,2232.2,lost,8,2549,1556,
+22326,2232.6,refound,8,2549,1556,lost 0.4s
+22332,2233.2,lost,8,2549,1556,
+22332,2233.2,lost,9,1142,2103,
+22334,2233.4,refound,8,2549,1556,lost 0.2s
+22340,2234.0,refound,9,1143,2104,lost 0.8s
+22352,2235.2,lost,8,2549,1556,
+22352,2235.2,lost,9,1143,2104,
+22360,2236.0,refound,9,1142,2105,lost 0.8s
+22368,2236.8,into_feeder,1,2690,1476,feeder_right
+22372,2237.2,lost,9,1142,2105,
+22380,2238.0,refound,8,2549,1557,lost 2.8s
+22380,2238.0,refound,9,1142,2104,lost 0.8s
+22392,2239.2,lost,8,2549,1557,
+22392,2239.2,lost,9,1142,2104,
+22400,2240.0,refound,9,1142,2105,lost 0.8s
+22412,2241.2,lost,9,1142,2105,
+22420,2242.0,refound,9,1142,2104,lost 0.8s
+22422,2242.2,refound,8,2549,1556,lost 3.0s
+22432,2243.2,lost,9,1142,2104,
+22438,2243.8,exit_cancelled,12,947,1498,feeder_left: vanished at the rim before moving away
+22440,2244.0,refound,9,1142,2105,lost 0.8s
+22452,2245.2,lost,9,1142,2105,
+22460,2246.0,refound,9,1141,2105,lost 0.8s
+22472,2247.2,lost,8,2549,1556,
+22472,2247.2,lost,9,1141,2105,
+22478,2247.8,refound,8,2548,1556,lost 0.6s
+22480,2248.0,refound,9,1142,2104,lost 0.8s
+22480,2248.0,out_of_feeder,12,736,1677,feeder_left
+22492,2249.2,lost,7,1133,1688,
+22492,2249.2,lost,8,2548,1556,
+22492,2249.2,lost,9,1142,2104,
+22500,2250.0,born,16,855,1697,from_feeder_left (inside before tracking started; counts once it moves away)
+22500,2250.0,refound,9,1142,2104,lost 0.8s
+22504,2250.4,exit_cancelled,6,945,1498,feeder_left: vanished at the rim before moving away
+22504,2250.4,birth_cancelled,16,855,1697,feeder_left: vanished at the rim before moving away
+22506,2250.6,refound,7,1132,1688,lost 1.4s
+22512,2251.2,lost,7,1132,1688,
+22512,2251.2,lost,9,1142,2104,
+22514,2251.4,refound,7,1133,1688,lost 0.2s
+22520,2252.0,refound,8,2548,1557,lost 2.8s
+22520,2252.0,refound,9,1142,2104,lost 0.8s
+22532,2253.2,lost,8,2548,1557,
+22532,2253.2,lost,9,1142,2104,
+22534,2253.4,refound,8,2549,1556,lost 0.2s
+22540,2254.0,refound,9,1142,2104,lost 0.8s
+22542,2254.2,lost,8,2549,1556,
+22550,2255.0,refound,8,2549,1556,lost 0.8s
+22552,2255.2,lost,9,1142,2104,
+22560,2256.0,refound,9,1142,2104,lost 0.8s
+22562,2256.2,lost,8,2549,1556,
+22564,2256.4,refound,8,2549,1556,lost 0.2s
+22572,2257.2,lost,9,1142,2104,
+22580,2258.0,refound,9,1142,2104,lost 0.8s
+22572,2257.2,out_of_feeder,6,893,1681,feeder_left
+22592,2259.2,lost,9,1142,2104,
+22600,2260.0,refound,9,1142,2104,lost 0.8s
+22602,2260.2,lost,8,2549,1556,
+22606,2260.6,born,17,947,1498,from_feeder_left (inside before tracking started; counts once it moves away)
+22610,2261.0,birth_cancelled,17,947,1498,feeder_left: vanished at the rim before moving away
+22612,2261.2,lost,9,1142,2104,
+22612,2261.2,refound,8,2549,1556,lost 1.0s
+22620,2262.0,born,18,945,1498,from_feeder_left (inside before tracking started; counts once it moves away)
+22620,2262.0,refound,9,1142,2104,lost 0.8s
+22622,2262.2,lost,2,777,2015,
+22622,2262.2,lost,8,2549,1556,
+22622,2262.2,refound,2,761,2013,lost 0.0s
+22624,2262.4,birth_cancelled,18,945,1498,feeder_left: vanished at the rim before moving away
+22626,2262.6,born,19,947,1498,from_feeder_left (inside before tracking started; counts once it moves away)
+22632,2263.2,lost,9,1142,2104,
+22640,2264.0,refound,9,1142,2104,lost 0.8s
+22644,2264.4,into_feeder,6,924,1632,feeder_left
+22652,2265.2,lost,9,1142,2104,
+22660,2266.0,brief_hide_ignored,6,937,1600,feeder_left 1.6s
+22660,2266.0,refound,8,2549,1557,lost 3.8s
+22660,2266.0,refound,9,1142,2104,lost 0.8s
+22668,2266.8,into_feeder,6,935,1598,feeder_left
+22672,2267.2,lost,9,1142,2104,
+22680,2268.0,brief_hide_ignored,6,939,1592,feeder_left 1.2s
+22680,2268.0,refound,9,1142,2104,lost 0.8s
+22692,2269.2,lost,9,1142,2104,
+22696,2269.6,into_feeder,6,940,1581,feeder_left
+22700,2270.0,brief_hide_ignored,6,941,1575,feeder_left 0.4s
+22700,2270.0,refound,9,1142,2104,lost 0.8s
+22712,2271.2,lost,9,1142,2104,
+22720,2272.0,refound,9,1142,2104,lost 0.8s
+22724,2272.4,into_feeder,6,943,1555,feeder_left
+22728,2272.8,birth_cancelled,19,947,1499,feeder_left: vanished at the rim before moving away
+22732,2273.2,lost,8,2548,1557,
+22732,2273.2,lost,9,1142,2104,
+22740,2274.0,brief_hide_ignored,6,936,1529,feeder_left 1.6s
+22740,2274.0,born,20,945,1498,from_feeder_left (inside before tracking started; counts once it moves away)
+22744,2274.4,birth_cancelled,20,945,1498,feeder_left: vanished at the rim before moving away
+22748,2274.8,lost,6,934,1523,
+22750,2275.0,refound,6,930,1519,lost 0.2s
+22758,2275.8,lost,6,928,1517,
+22760,2276.0,refound,6,925,1513,lost 0.2s
+22760,2276.0,refound,8,2549,1556,lost 2.8s
+22760,2276.0,refound,9,1142,2104,lost 2.8s
+22772,2277.2,lost,6,925,1511,
+22772,2277.2,lost,9,1142,2104,
+22774,2277.4,refound,6,924,1508,lost 0.2s
+22780,2278.0,refound,9,1142,2104,lost 0.8s
+22782,2278.2,lost,8,2549,1556,
+22788,2278.8,born,21,947,1499,from_feeder_left (inside before tracking started; counts once it moves away)
+22792,2279.2,lost,9,1142,2104,
+22792,2279.2,birth_cancelled,21,947,1499,feeder_left: vanished at the rim before moving away
+22796,2279.6,born,22,946,1498,from_feeder_left (inside before tracking started; counts once it moves away)
+22796,2279.6,refound,8,2549,1556,lost 1.4s
+22800,2280.0,refound,9,1142,2104,lost 0.8s
+22804,2280.4,birth_cancelled,22,945,1498,feeder_left: vanished at the rim before moving away
+22808,2280.8,into_feeder,12,828,1702,feeder_left
+22812,2281.2,lost,8,2549,1556,
+22812,2281.2,lost,9,1142,2104,
+22812,2281.2,brief_hide_ignored,12,947,1499,feeder_left 0.4s
+22816,2281.6,lost,12,947,1499,
+22820,2282.0,refound,8,2548,1557,lost 0.8s
+22820,2282.0,refound,9,1142,2104,lost 0.8s
+22820,2282.0,refound,12,945,1497,lost 0.4s
+22824,2282.4,lost,12,945,1497,
+22832,2283.2,lost,8,2548,1557,
+22832,2283.2,lost,9,1142,2104,
+22836,2283.6,refound,12,946,1498,lost 1.2s
+22840,2284.0,refound,9,1142,2104,lost 0.8s
+22850,2285.0,into_feeder,6,853,1488,feeder_left
+22852,2285.2,lost,9,1142,2104,
+22852,2285.2,lost,12,946,1498,
+22856,2285.6,brief_hide_ignored,6,947,1498,feeder_left 0.6s
+22860,2286.0,refound,8,2548,1556,lost 2.8s
+22860,2286.0,refound,9,1142,2104,lost 0.8s
+22868,2286.8,lost,6,947,1498,
+22870,2287.0,refound,6,947,1498,lost 0.2s
+22872,2287.2,lost,9,1142,2104,
+22874,2287.4,lost,6,947,1498,
+22880,2288.0,refound,9,1143,2105,lost 0.8s
+22880,2288.0,refound,12,945,1497,lost 2.8s
+22882,2288.2,lost,8,2549,1556,
+22884,2288.4,refound,8,2549,1556,lost 0.2s
+22892,2289.2,lost,8,2549,1556,
+22892,2289.2,lost,9,1143,2105,
+22892,2289.2,lost,12,947,1498,
+22900,2290.0,refound,8,2549,1557,lost 0.8s
+22900,2290.0,refound,9,1142,2104,lost 0.8s
+22900,2290.0,refound,12,946,1497,lost 0.8s
+22912,2291.2,lost,8,2549,1557,
+22912,2291.2,lost,9,1142,2104,
+22914,2291.4,refound,8,2549,1556,lost 0.2s
+22920,2292.0,refound,9,1142,2104,lost 0.8s
+22922,2292.2,lost,7,1133,1689,
+22922,2292.2,lost,8,2549,1556,
+22924,2292.4,refound,7,1133,1688,lost 0.2s
+22924,2292.4,refound,8,2549,1556,lost 0.2s
+22932,2293.2,lost,9,1142,2104,
+22932,2293.2,lost,12,945,1498,
+22934,2293.4,refound,6,947,1498,lost 6.0s
+22940,2294.0,refound,9,1142,2104,lost 0.8s
+22942,2294.2,lost,8,2549,1556,
+22952,2295.2,lost,9,1142,2104,
+22956,2295.6,refound,8,2549,1556,lost 1.4s
+22972,2297.2,lost,6,945,1498,
+22972,2297.2,lost,8,2549,1556,
+22976,2297.6,refound,8,2549,1556,lost 0.4s
+22980,2298.0,refound,6,945,1498,lost 0.8s
+22982,2298.2,lost,8,2549,1556,
+22984,2298.4,refound,8,2549,1556,lost 0.2s
+22992,2299.2,lost,6,946,1498,
+22992,2299.2,lost,8,2549,1556,
+22998,2299.8,refound,8,2549,1556,lost 0.6s
+23000,2300.0,refound,9,1143,2104,lost 4.8s
+23000,2300.0,refound,12,945,1498,lost 6.8s
+23012,2301.2,lost,9,1143,2104,
+23012,2301.2,lost,12,945,1498,
+23020,2302.0,refound,12,945,1497,lost 0.8s
+23032,2303.2,lost,8,2549,1557,
+23032,2303.2,lost,12,945,1497,
+23040,2304.0,refound,8,2549,1557,lost 0.8s
+23040,2304.0,refound,9,1143,2104,lost 2.8s
+23040,2304.0,refound,12,945,1499,lost 0.8s
+23052,2305.2,lost,8,2549,1557,
+23052,2305.2,lost,9,1143,2104,
+23060,2306.0,refound,8,2548,1557,lost 0.8s
+23060,2306.0,refound,9,1142,2104,lost 0.8s
+23072,2307.2,lost,8,2548,1557,
+23072,2307.2,lost,9,1142,2104,
+23078,2307.8,refound,8,2549,1556,lost 0.6s
+23080,2308.0,refound,9,1143,2104,lost 0.8s
+23092,2309.2,lost,9,1143,2104,
+23100,2310.0,refound,9,1142,2102,lost 0.8s
+23112,2311.2,lost,8,2549,1556,
+23120,2312.0,refound,8,2548,1557,lost 0.8s
+23132,2313.2,lost,8,2548,1557,
+23132,2313.2,lost,9,1142,2104,
+23134,2313.4,refound,9,1142,2103,lost 0.2s
+23136,2313.6,refound,8,2549,1557,lost 0.4s
+23152,2315.2,lost,9,1142,2104,
+23160,2316.0,refound,9,1142,2104,lost 0.8s
+23172,2317.2,lost,9,1142,2104,
+23192,2319.2,lost,7,1133,1688,
+23196,2319.6,refound,7,1133,1688,lost 0.4s
+23200,2320.0,refound,9,1142,2104,lost 2.8s
+23202,2320.2,lost,7,1133,1688,
+23210,2321.0,refound,6,878,1490,lost 21.8s
+23212,2321.2,lost,9,1142,2104,
+23220,2322.0,refound,9,1142,2104,lost 0.8s
+23232,2323.2,lost,8,2548,1556,
+23232,2323.2,lost,9,1142,2104,
+23234,2323.4,refound,8,2549,1556,lost 0.2s
+23236,2323.6,refound,7,1133,1688,lost 3.4s
+23240,2324.0,refound,9,1142,2104,lost 0.8s
+23242,2324.2,lost,8,2549,1556,
+23248,2324.8,refound,8,2549,1556,lost 0.6s
+23252,2325.2,lost,7,1132,1688,
+23252,2325.2,lost,8,2549,1556,
+23252,2325.2,lost,9,1142,2104,
+23258,2325.8,into_feeder,6,881,1490,feeder_left
+23260,2326.0,refound,7,1133,1688,lost 0.8s
+23260,2326.0,refound,9,1142,2105,lost 0.8s
+23264,2326.4,refound,8,2549,1556,lost 1.2s
+23272,2327.2,lost,7,1133,1688,
+23272,2327.2,lost,9,1142,2105,
+23274,2327.4,refound,7,1133,1689,lost 0.2s
+23280,2328.0,refound,9,1142,2104,lost 0.8s
+23282,2328.2,lost,7,1133,1689,
+23284,2328.4,refound,7,1132,1688,lost 0.2s
+23292,2329.2,lost,8,2549,1556,
+23292,2329.2,lost,9,1142,2104,
+23300,2330.0,born,23,839,1700,from_feeder_left (inside before tracking started; counts once it moves away)
+23300,2330.0,refound,9,1142,2105,lost 0.8s
+23304,2330.4,birth_cancelled,23,839,1700,feeder_left: vanished at the rim before moving away
+23306,2330.6,refound,8,2548,1556,lost 1.4s
+23312,2331.2,lost,8,2548,1556,
+23312,2331.2,lost,9,1142,2105,
+23320,2332.0,refound,9,1142,2104,lost 0.8s
+23332,2333.2,lost,9,1142,2104,
+23336,2333.6,refound,8,2548,1556,lost 2.4s
+23340,2334.0,refound,9,1142,2105,lost 0.8s
+23342,2334.2,lost,7,1133,1688,
+23346,2334.6,refound,7,1133,1689,lost 0.4s
+23352,2335.2,lost,8,2548,1556,
+23352,2335.2,lost,9,1142,2105,
+23360,2336.0,refound,8,2548,1557,lost 0.8s
+23360,2336.0,refound,9,1142,2104,lost 0.8s
+23362,2336.2,lost,7,1133,1689,
+23370,2337.0,refound,7,1133,1688,lost 0.8s
+23372,2337.2,lost,9,1142,2104,
+23380,2338.0,refound,9,1142,2104,lost 0.8s
+23382,2338.2,lost,8,2549,1556,
+23386,2338.6,refound,8,2548,1556,lost 0.4s
+23392,2339.2,lost,9,1142,2104,
+23400,2340.0,refound,9,1141,2104,lost 0.8s
+23402,2340.2,lost,8,2548,1556,
+23412,2341.2,lost,2,1348,2096,
+23412,2341.2,lost,9,1141,2104,
+23412,2341.2,refound,2,1365,2101,lost 0.0s
+23420,2342.0,refound,8,2549,1557,lost 1.8s
+23420,2342.0,refound,9,1142,2104,lost 0.8s
+23432,2343.2,lost,7,1133,1688,
+23432,2343.2,lost,9,1142,2104,
+23434,2343.4,refound,7,1133,1689,lost 0.2s
+23440,2344.0,refound,9,1142,2104,lost 0.8s
+23442,2344.2,lost,8,2548,1556,
+23452,2345.2,lost,9,1142,2104,
+23460,2346.0,refound,8,2549,1557,lost 1.8s
+23460,2346.0,refound,9,1142,2105,lost 0.8s
+23472,2347.2,lost,9,1142,2105,
+23480,2348.0,refound,9,1142,2104,lost 0.8s
+23482,2348.2,lost,8,2549,1556,
+23488,2348.8,refound,8,2549,1556,lost 0.6s
+23492,2349.2,lost,9,1142,2104,
+23500,2350.0,refound,9,1142,2104,lost 0.8s
+23502,2350.2,lost,8,2549,1556,
+23520,2352.0,refound,8,2548,1556,lost 1.8s
+23524,2352.4,lost,3,1827,731,
+23526,2352.6,refound,3,1820,728,lost 0.2s
+23532,2353.2,lost,8,2548,1556,
+23532,2353.2,lost,9,1142,2104,
+23538,2353.8,refound,8,2549,1556,lost 0.6s
+23540,2354.0,refound,9,1142,2104,lost 0.8s
+23552,2355.2,lost,8,2549,1556,
+23552,2355.2,lost,9,1142,2104,
+23560,2356.0,refound,8,2549,1557,lost 0.8s
+23560,2356.0,refound,9,1142,2104,lost 0.8s
+23572,2357.2,lost,8,2549,1557,
+23572,2357.2,lost,9,1142,2104,
+23578,2357.8,refound,8,2549,1556,lost 0.6s
+23580,2358.0,refound,9,1143,2104,lost 0.8s
+23592,2359.2,lost,8,2549,1556,
+23592,2359.2,lost,9,1143,2104,
+23596,2359.6,refound,8,2549,1556,lost 0.4s
+23600,2360.0,refound,9,1142,2104,lost 0.8s
+23612,2361.2,lost,9,1142,2104,
+23620,2362.0,refound,9,1142,2104,lost 0.8s
+23632,2363.2,lost,9,1142,2104,
+23300,2330.0,out_of_feeder,6,849,1486,feeder_left
+23640,2364.0,refound,9,1142,2104,lost 0.8s
+23652,2365.2,lost,8,2549,1556,
+23652,2365.2,lost,9,1142,2104,
+23660,2366.0,refound,8,2548,1556,lost 0.8s
+23672,2367.2,lost,7,1133,1688,
+23674,2367.4,refound,7,1133,1688,lost 0.2s
+23680,2368.0,refound,9,1142,2104,lost 2.8s
+23682,2368.2,lost,8,2548,1556,
+23686,2368.6,refound,8,2549,1556,lost 0.4s
+23692,2369.2,lost,8,2549,1556,
+23692,2369.2,lost,9,1142,2104,
+23696,2369.6,refound,8,2548,1556,lost 0.4s
+23700,2370.0,refound,9,1142,2104,lost 0.8s
+23712,2371.2,lost,9,1142,2104,
+23720,2372.0,refound,9,1143,2105,lost 0.8s
+23732,2373.2,lost,7,1132,1688,
+23732,2373.2,lost,8,2548,1556,
+23732,2373.2,lost,9,1143,2105,
+23734,2373.4,refound,7,1133,1688,lost 0.2s
+23740,2374.0,refound,8,2549,1557,lost 0.8s
+23740,2374.0,refound,9,1143,2104,lost 0.8s
+23752,2375.2,lost,9,1143,2104,
+23760,2376.0,refound,9,1142,2104,lost 0.8s
+23762,2376.2,lost,8,2549,1556,
+23772,2377.2,lost,9,1142,2104,
+23780,2378.0,refound,8,2548,1556,lost 1.8s
+23780,2378.0,refound,9,1142,2104,lost 0.8s
+23792,2379.2,lost,8,2548,1556,
+23792,2379.2,lost,9,1142,2104,
+23800,2380.0,refound,8,2548,1556,lost 0.8s
+23800,2380.0,refound,9,1142,2104,lost 0.8s
+23812,2381.2,lost,8,2548,1556,
+23812,2381.2,lost,9,1142,2104,
+23820,2382.0,refound,8,2548,1556,lost 0.8s
+23820,2382.0,refound,9,1143,2104,lost 0.8s
+23832,2383.2,lost,8,2548,1556,
+23832,2383.2,lost,9,1143,2104,
+23840,2384.0,refound,8,2548,1556,lost 0.8s
+23840,2384.0,refound,9,1142,2104,lost 0.8s
+23852,2385.2,lost,8,2548,1556,
+23852,2385.2,lost,9,1142,2104,
+23858,2385.8,refound,8,2548,1556,lost 0.6s
+23860,2386.0,refound,9,1143,2104,lost 0.8s
+23862,2386.2,lost,8,2548,1556,
+23872,2387.2,lost,9,1143,2104,
+23880,2388.0,refound,8,2549,1556,lost 1.8s
+23880,2388.0,refound,9,1143,2104,lost 0.8s
+23892,2389.2,lost,8,2549,1556,
+23892,2389.2,lost,9,1143,2104,
+23900,2390.0,refound,8,2548,1557,lost 0.8s
+23900,2390.0,refound,9,1143,2104,lost 0.8s
+23902,2390.2,lost,7,1133,1688,
+23906,2390.6,refound,7,1133,1688,lost 0.4s
+23912,2391.2,lost,8,2548,1557,
+23912,2391.2,lost,9,1143,2104,
+23920,2392.0,marked_dead,4,1084,524,fixed mark (seen in most full searches)
+23920,2392.0,marked_dead,9,1140,2108,fixed mark (seen in most full searches)
+23920,2392.0,marked_dead,5,452,1620,fixed mark (seen in most full searches)
+23920,2392.0,marked_dead,12,948,1492,fixed mark (seen in most full searches)
+23920,2392.0,marked_dead,7,1124,1684,fixed mark (seen in most full searches)
+23938,2393.8,refound,8,2549,1556,lost 2.6s
+23952,2395.2,lost,8,2548,1557,
+23954,2395.4,refound,8,2548,1556,lost 0.2s
+23962,2396.2,lost,8,2548,1556,
+23964,2396.4,refound,8,2548,1556,lost 0.2s
+23990,2399.0,born,24,787,1450,from_feeder_left (inside before tracking started; counts once it moves away)
+23992,2399.2,merged,6,787,1451,with 24
+23992,2399.2,lost,8,2548,1556,
+23994,2399.4,refound,8,2549,1556,lost 0.2s
+24002,2400.2,lost,8,2549,1556,
+24020,2402.0,refound,8,2549,1557,lost 1.8s
+24032,2403.2,lost,8,2549,1557,
+24046,2404.6,refound,8,2548,1556,lost 1.4s
+24052,2405.2,lost,8,2548,1556,
+24054,2405.4,refound,8,2549,1556,lost 0.2s
+24062,2406.2,lost,8,2549,1556,
+24080,2408.0,refound,8,2548,1556,lost 1.8s
+24102,2410.2,lost,3,1343,375,
+24102,2410.2,refound,3,1338,362,lost 0.0s
+24122,2412.2,lost,8,2548,1556,
+24128,2412.8,refound,8,2549,1556,lost 0.6s
+24142,2414.2,lost,8,2548,1556,
+24166,2416.6,refound,8,2548,1556,lost 2.4s
+24192,2419.2,lost,8,2549,1556,
+24200,2420.0,refound,8,2549,1557,lost 0.8s
+24220,2422.0,marked_dead,8,2548,1556,still 5.0 min
+23990,2399.0,out_of_feeder,24,787,1450,feeder_left
+24388,2438.8,into_feeder,6,804,1478,feeder_left
+24388,2438.8,into_feeder,24,804,1478,feeder_left
+24500,2450.0,out_of_feeder,6,831,1482,feeder_left
+24626,2462.6,exit_cancelled,1,2820,1523,feeder_right: vanished at the rim before moving away
+24744,2474.4,into_feeder,6,847,1486,feeder_left
+24824,2482.4,exit_cancelled,1,2820,1522,feeder_right: vanished at the rim before moving away
+24866,2486.6,exit_cancelled,24,886,1677,feeder_left: vanished at the rim before moving away
+24884,2488.4,exit_cancelled,24,900,1663,feeder_left: vanished at the rim before moving away
+24940,2494.0,out_of_feeder,24,927,1578,feeder_left
+24984,2498.4,into_feeder,24,936,1548,feeder_left
+25000,2500.0,out_of_feeder,6,940,1546,feeder_left
+25112,2511.2,exit_cancelled,1,2824,1530,feeder_right: vanished at the rim before moving away
+25116,2511.6,lost,2,1688,2117,
+25130,2513.0,into_feeder,6,849,1486,feeder_left
+25200,2520.0,out_of_feeder,1,2832,1535,feeder_right
+25280,2528.0,refound,2,1692,2117,lost 16.4s
+25284,2528.4,lost,2,1692,2117,
+25286,2528.6,refound,2,1683,2120,lost 0.2s
+25332,2533.2,lost,2,1682,2125,
+25336,2533.6,refound,2,1684,2123,lost 0.4s
+25350,2535.0,lost,2,1688,2121,
+25420,2542.0,refound,2,1793,2116,lost 7.0s
+25780,2578.0,out_of_feeder,24,895,1683,feeder_left
+25868,2586.8,into_feeder,1,2797,1496,feeder_right
+25878,2587.8,into_feeder,24,907,1653,feeder_left
+25920,2592.0,out_of_feeder,1,2758,1464,feeder_right
+26094,2609.4,exit_cancelled,6,933,1565,feeder_left: vanished at the rim before moving away
+26112,2611.2,exit_cancelled,6,937,1561,feeder_left: vanished at the rim before moving away
+26124,2612.4,exit_cancelled,6,937,1560,feeder_left: vanished at the rim before moving away
+26134,2613.4,into_feeder,1,2788,1488,feeder_right
+26140,2614.0,out_of_feeder,6,929,1543,feeder_left
+26230,2623.0,into_feeder,6,855,1488,feeder_left
+26740,2674.0,out_of_feeder,24,902,1663,feeder_left
+26788,2678.8,into_feeder,24,929,1624,feeder_left
+26800,2680.0,out_of_feeder,6,932,1617,feeder_left
+26820,2682.0,out_of_feeder,24,677,1572,feeder_left
+26924,2692.4,into_feeder,6,916,1646,feeder_left
+26940,2694.0,brief_hide_ignored,6,903,1665,feeder_left 1.6s
+26972,2697.2,into_feeder,6,898,1674,feeder_left
+27032,2703.2,lost,3,1149,607,
+27032,2703.2,refound,3,1161,607,lost 0.0s
+27110,2711.0,exit_cancelled,6,911,1675,feeder_left: vanished at the rim before moving away
+27168,2716.8,into_feeder,24,694,1604,feeder_left
+27186,2718.6,exit_cancelled,6,924,1658,feeder_left: vanished at the rim before moving away
+27208,2720.8,exit_cancelled,6,937,1641,feeder_left: vanished at the rim before moving away
+27226,2722.6,exit_cancelled,6,939,1638,feeder_left: vanished at the rim before moving away
+27290,2729.0,exit_cancelled,6,949,1626,feeder_left: vanished at the rim before moving away
+27392,2739.2,lost,2,2309,1418,
+27392,2739.2,refound,2,2325,1413,lost 0.0s
+27438,2743.8,exit_cancelled,6,945,1620,feeder_left: vanished at the rim before moving away
+27500,2750.0,out_of_feeder,6,798,1478,feeder_left
+27538,2753.8,exit_cancelled,24,936,1586,feeder_left: vanished at the rim before moving away
+27580,2758.0,born,25,766,1692,from_feeder_left (inside before tracking started; counts once it moves away)
+27560,2756.0,out_of_feeder,24,937,1566,feeder_left
+27580,2758.0,out_of_feeder,25,766,1692,feeder_left
+27630,2763.0,born,26,833,1464,from_feeder_left (inside before tracking started; counts once it moves away)
+27630,2763.0,born,27,836,1463,from_feeder_left (inside before tracking started; counts once it moves away)
+27632,2763.2,merged,6,836,1462,with 27
+27632,2763.2,merged,26,836,1462,with 27
+27630,2763.0,out_of_feeder,26,833,1464,feeder_left
+27630,2763.0,out_of_feeder,27,836,1463,feeder_left
+27700,2770.0,into_feeder,24,852,1486,feeder_left
+27724,2772.4,into_feeder,25,721,1654,feeder_left
+27752,2775.2,lost,2,2546,1431,
+27752,2775.2,refound,2,2560,1445,lost 0.0s
+27872,2787.2,lost,3,1703,751,
+27872,2787.2,refound,3,1709,766,lost 0.0s
+27934,2793.4,lost,3,1757,802,
+27938,2793.8,refound,3,1761,788,lost 0.4s
+27964,2796.4,lost,3,1778,771,
+27966,2796.6,refound,3,1787,758,lost 0.2s
+27988,2798.8,lost,6,955,1497,
+27988,2798.8,lost,26,955,1497,
+28000,2800.0,lost,27,952,1499,
+28480,2848.0,refound,6,1092,1433,lost 49.2s
+28484,2848.4,lost,6,1092,1433,
+28720,2872.0,refound,27,714,2031,lost 72.0s
+28724,2872.4,into_feeder,2,2712,1699,feeder_right
+28724,2872.4,lost,27,714,2031,
+28880,2888.0,refound,27,715,2032,lost 15.6s
+28892,2889.2,lost,27,715,2032,
+28900,2890.0,refound,27,715,2033,lost 0.8s
+28912,2891.2,lost,27,715,2033,
+29006,2900.6,exit_cancelled,24,774,1700,feeder_left: vanished at the rim before moving away
+29032,2903.2,exit_cancelled,1,2793,1693,feeder_right: vanished at the rim before moving away
+29080,2908.0,refound,27,714,2031,lost 16.8s
+29092,2909.2,lost,27,714,2031,
+29096,2909.6,exit_cancelled,1,2818,1659,feeder_right: vanished at the rim before moving away
+29340,2934.0,refound,27,715,2031,lost 24.8s
+29352,2935.2,lost,27,715,2031,
+29400,2940.0,refound,27,855,2059,lost 4.8s
+29404,2940.4,lost,27,855,2059,
+29540,2954.0,refound,27,854,2060,lost 13.6s
+29552,2955.2,lost,27,854,2060,
+29560,2956.0,refound,26,715,2031,lost 157.2s
+29564,2956.4,lost,26,715,2031,
+29644,2964.4,exit_cancelled,24,925,1645,feeder_left: vanished at the rim before moving away
+29720,2972.0,refound,26,714,2031,lost 15.6s
+29680,2968.0,out_of_feeder,24,943,1606,feeder_left
+29732,2973.2,lost,26,714,2031,
+29860,2986.0,refound,26,714,2031,lost 12.8s
+29870,2987.0,lost,24,960,1585,
+29872,2987.2,lost,26,714,2031,
+29902,2990.2,exit_cancelled,25,956,1589,feeder_left: vanished at the rim before moving away
+29960,2996.0,refound,26,714,2031,lost 8.8s
+29966,2996.6,exit_cancelled,25,955,1590,feeder_left: vanished at the rim before moving away
+29972,2997.2,lost,26,714,2031,
+30004,3000.4,exit_cancelled,1,2708,1696,feeder_right: vanished at the rim before moving away
+30044,3004.4,exit_cancelled,25,954,1591,feeder_left: vanished at the rim before moving away
+30160,3016.0,refound,26,713,2030,lost 18.8s
+30172,3017.2,lost,26,713,2030,
+30160,3016.0,out_of_feeder,1,2698,1466,feeder_right
+30224,3022.4,exit_cancelled,2,2708,1697,feeder_right: vanished at the rim before moving away
+30240,3024.0,refound,26,714,2032,lost 6.8s
+30244,3024.4,exit_cancelled,2,2708,1697,feeder_right: vanished at the rim before moving away
+30252,3025.2,lost,26,714,2032,
+30264,3026.4,exit_cancelled,2,2708,1697,feeder_right: vanished at the rim before moving away
+30272,3027.2,exit_cancelled,25,946,1595,feeder_left: vanished at the rim before moving away
+30294,3029.4,exit_cancelled,2,2710,1697,feeder_right: vanished at the rim before moving away
+30330,3033.0,exit_cancelled,25,933,1606,feeder_left: vanished at the rim before moving away
+30350,3035.0,born,28,2614,1461,from_feeder_right (inside before tracking started; counts once it moves away)
+30352,3035.2,merged,1,2611,1462,with 28
+30350,3035.0,out_of_feeder,28,2614,1461,feeder_right
+30366,3036.6,exit_cancelled,2,2709,1697,feeder_right: vanished at the rim before moving away
+30372,3037.2,exit_cancelled,25,933,1625,feeder_left: vanished at the rim before moving away
+30402,3040.2,exit_cancelled,2,2709,1697,feeder_right: vanished at the rim before moving away
+30430,3043.0,merged,1,2575,1514,with 28
+30444,3044.4,exit_cancelled,25,926,1633,feeder_left: vanished at the rim before moving away
+30474,3047.4,lost,1,2564,1543,
+30474,3047.4,lost,28,2564,1543,
+30520,3052.0,fixed_mark_gone,0,932,1500,no longer found: detections here count again
+30520,3052.0,fixed_mark_gone,0,932,1508,no longer found: detections here count again
+30460,3046.0,out_of_feeder,25,919,1655,feeder_left
+30530,3053.0,into_feeder,25,906,1675,feeder_left
+30540,3054.0,brief_hide_ignored,25,907,1676,feeder_left 1.0s
+30544,3054.4,into_feeder,25,907,1676,feeder_left
+30652,3065.2,exit_cancelled,2,2709,1698,feeder_right: vanished at the rim before moving away
+30674,3067.4,exit_cancelled,2,2709,1697,feeder_right: vanished at the rim before moving away
+30740,3074.0,refound,26,715,2032,lost 48.8s
+30752,3075.2,lost,26,715,2032,
+30764,3076.4,exit_cancelled,2,2707,1697,feeder_right: vanished at the rim before moving away
+30792,3079.2,exit_cancelled,2,2709,1697,feeder_right: vanished at the rim before moving away
+30800,3080.0,refound,27,855,2059,lost 124.8s
+30804,3080.4,exit_cancelled,2,2708,1697,feeder_right: vanished at the rim before moving away
+30812,3081.2,lost,27,855,2059,
+30820,3082.0,refound,1,2313,1915,lost 34.6s
+30824,3082.4,lost,1,2313,1915,
+30840,3084.0,refound,1,2313,1915,lost 1.6s
+30844,3084.4,lost,1,2313,1915,
+30864,3086.4,exit_cancelled,2,2708,1697,feeder_right: vanished at the rim before moving away
+30880,3088.0,born,29,2707,1697,from_feeder_right (inside before tracking started; counts once it moves away)
+30880,3088.0,out_of_feeder,2,2554,1583,feeder_right
+30900,3090.0,refound,1,2313,1915,lost 5.6s
+30912,3091.2,lost,1,2313,1915,
+30912,3091.2,birth_cancelled,29,2709,1697,feeder_right: vanished at the rim before moving away
+30920,3092.0,born,30,2708,1697,from_feeder_right (inside before tracking started; counts once it moves away)
