@@ -1,0 +1,9 @@
+period,opens,closes,opened,visits_left,visits_right,hidden_closed_left,hidden_closed_right,first_entry_s,ants_inside_opened,share_at_opened,share_left_before_opening,ants_on_tray,data,notes
+1,0:05:58,0:16:10,right,0,4,0,4,469.6,0.29,1.0,,2.45,tracking,
+2,0:35:58,0:46:09,right,0,4,2,6,265.6,1.11,0.87,0.0,4.86,tracking,
+3,1:05:58,1:16:10,right,0,1,9,1,2.4,0.27,0.17,0.74,4.5,tracking,
+4,1:35:58,1:46:09,right,0,5,6,1,36.9,0.42,0.73,0.0,8.84,tracking,
+5,2:05:58,2:16:10,right,0,3,6,5,72.7,0.3,0.45,0.75,9.17,tracking,
+6,2:35:58,2:46:11,left,4,0,2,6,71.6,0.19,0.47,0.0,9.37,tracking,
+7,3:05:58,3:16:10,right,0,2,3,2,8.4,0.26,0.48,0.31,4.72,tracking,
+8,3:35:58,3:46:10,left,3,0,1,4,222.7,0.4,0.79,0.0,6.33,tracking,
