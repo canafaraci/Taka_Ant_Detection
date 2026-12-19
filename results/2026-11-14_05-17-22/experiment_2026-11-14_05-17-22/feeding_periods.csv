@@ -1,0 +1,9 @@
+period,opens,closes,opened,visits_left,visits_right,hidden_closed_left,hidden_closed_right,first_entry_s,ants_inside_opened,share_at_opened,share_left_before_opening,ants_on_tray,data,notes
+1,0:12:59,0:23:12,right,0,2,1,0,59.0,0.4,1.0,,2.81,tracking,
+2,0:42:59,0:53:12,right,0,3,0,1,24.3,0.12,1.0,0.0,2.96,tracking,
+3,1:13:00,1:23:12,left,0,0,0,6,,0.0,0.19,1.0,2.09,tracking,
+4,1:43:01,1:53:12,left,2,0,1,3,296.8,0.09,0.48,0.0,3.8,tracking,
+5,2:12:58,2:23:12,right,0,4,1,2,9.3,1.28,0.94,0.0,2.27,tracking,
+6,2:43:00,2:53:12,right,0,0,0,0,,0.0,,,2.73,tracking,
+7,3:12:59,3:22:59,,0,0,1,3,,,,0.0,2.48,tracking,no lid movement found: check the video (or let the Experiment tab decide from ant visits)
+8,3:42:59,3:52:56,,0,0,0,1,,,,,0.13,tracking,no lid movement found: check the video (or let the Experiment tab decide from ant visits)
