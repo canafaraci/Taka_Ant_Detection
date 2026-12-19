@@ -1,0 +1,41 @@
+[
+ {
+  "trial": 1,
+  "tap": null,
+  "open": null,
+  "close": null,
+  "feeder": "feeder_right",
+  "tap_s": 984.8,
+  "open_s": 1044.8,
+  "close_s": 1656.1,
+  "chance_left": null,
+  "chance_logged": null,
+  "notes": ""
+ },
+ {
+  "trial": 2,
+  "tap": null,
+  "open": null,
+  "close": null,
+  "feeder": "feeder_right",
+  "tap_s": 2783.3,
+  "open_s": 2843.3,
+  "close_s": 3452.9,
+  "chance_left": null,
+  "chance_logged": null,
+  "notes": ""
+ },
+ {
+  "trial": 3,
+  "tap": null,
+  "open": null,
+  "close": null,
+  "feeder": "feeder_right",
+  "tap_s": 4583.2,
+  "open_s": 4643.2,
+  "close_s": 5256.1,
+  "chance_left": null,
+  "chance_logged": null,
+  "notes": ""
+ }
+]
