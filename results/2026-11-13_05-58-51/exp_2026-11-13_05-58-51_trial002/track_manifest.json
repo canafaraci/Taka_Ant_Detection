@@ -1,0 +1,83 @@
+{
+  "video": "M:\\2026-11-13_05-58-51.mp4",
+  "checkpoint": "FINAL\\checkpoints\\ours_v2_best.pt",
+  "output": "FINAL\\runs\\exp_2026-11-13_05-58-51_trial002",
+  "mask": "FINAL\\runs\\zones\\pilot\\tray_mask.png",
+  "zones": "FINAL\\runs\\zones\\pilot\\nest_clearance.json",
+  "areas": "FINAL\\runs\\zones\\pilot\\areas.json",
+  "tracking_zones": "FINAL\\runs\\zones\\pilot\\tracking_zones.json",
+  "start_seconds": 1709.6,
+  "duration_seconds": 972.0,
+  "sweep_seconds": 2.0,
+  "track_fps": 5.0,
+  "search": "motion",
+  "full_search_seconds": 30.0,
+  "motion_diff": 12.0,
+  "dense_min": 3,
+  "still_check_seconds": 1.0,
+  "crop": 128,
+  "scale": 2.4,
+  "score_threshold": 0.3,
+  "birth_threshold": 0.5,
+  "tile": 320,
+  "overlap": 32,
+  "dark_gate": 30.0,
+  "batch": 4,
+  "nms_iou": 0.3,
+  "max_speed": 250.0,
+  "merge_radius": 25.0,
+  "lost_after_seconds": 0.3,
+  "lost_speed": 40.0,
+  "lost_max_radius": 600.0,
+  "still_radius": 8.0,
+  "pin_seconds": 3.0,
+  "dead_minutes": 5.0,
+  "static_minutes": 5.0,
+  "static_fraction": 0.8,
+  "feeder_min_seconds": 3.0,
+  "exit_move": 20.0,
+  "nest_grace": 10.0,
+  "orphan_seconds": 1.5,
+  "orphan_move": 20.0,
+  "calibration": "FINAL/runs/zones/score_calibration.json",
+  "overlay": false,
+  "trail": 0,
+  "device": "cuda",
+  "decoder": "auto",
+  "progress_every": 100,
+  "fps": 10.0,
+  "frame_step": 2,
+  "tracked_fps": 5.0,
+  "size": [
+    3840,
+    2160
+  ],
+  "zones_config": {
+    "note": "Zones for track-ants, saved by the ant app for 2026-11-07_02-20-04.mp4.",
+    "feeders": [
+      {
+        "id": "feeder_left",
+        "cx": 814,
+        "cy": 1592,
+        "cup_radius": 111,
+        "hide_radius": 136,
+        "exit_radius": 171
+      },
+      {
+        "id": "feeder_right",
+        "cx": 2722,
+        "cy": 1588,
+        "cup_radius": 108,
+        "hide_radius": 133,
+        "exit_radius": 168
+      }
+    ],
+    "nest": {
+      "cx": 1824,
+      "cy": 526,
+      "enter_radius": 70,
+      "birth_radius": 90,
+      "note": "Nest = the opening. Ants lost within enter_radius go in; new ants appear only within birth_radius."
+    }
+  }
+}
