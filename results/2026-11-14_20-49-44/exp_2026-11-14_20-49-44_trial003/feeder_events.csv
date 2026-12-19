@@ -1,0 +1,4 @@
+frame,t_sec,feeder,event,track_id,ants_inside
+41232,4123.2,feeder_right,out,15,0
+48652,4865.2,feeder_right,out,17,0
+49752,4975.2,feeder_right,out,19,0
