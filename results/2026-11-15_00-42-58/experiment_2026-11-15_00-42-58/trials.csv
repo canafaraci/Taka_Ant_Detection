@@ -1,0 +1,4 @@
+trial,tap,open,close,opened,chance_left,rich,opened_rich,tap_s,open_s,close_s,coverage_before,coverage_cue,coverage_open,source_open,share_left_before,share_left_cue,share_at_opened_open,ants_inside_opened,entries_opened,entries_closed,visits_open,first_entry_s,ants_on_tray_open,share_last_opened_cue,notes
+1,,,,feeder_right,0.7,feeder_left,0,984.8,1044.8,1656.1,1.0,1.0,1.0,tracking,,0.0,1.0,0.0,0,0,0,,2.0,,
+2,,,,feeder_right,0.7,feeder_left,0,2783.3,2843.3,3452.9,1.0,1.0,1.0,tracking,1.0,,0.33,0.04,2,1,2,566.1,2.44,,
+3,,,,feeder_right,0.7,feeder_left,0,4583.2,4643.2,5256.1,1.0,1.0,1.0,tracking,,,1.0,0.03,1,0,1,596.2,1.97,,

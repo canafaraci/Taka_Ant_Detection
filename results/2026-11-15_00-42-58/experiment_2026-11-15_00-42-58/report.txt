@@ -1,0 +1,6 @@
+Experiment results - 2026-11-15_00-42-58.mp4
+
+Feeder openings from: lid movement in the video. 3 trials, 3 with an opening; 3 have video data (tracking runs: 3, surveys: 0).
+Opened: left 0, right 3.
+Feeder visits (going into a cup while it was open): left 0, right 3.  Hidden at a closed cup (not counted as visits): left 1, right 1.
+Chance left 0.7: 3 trials (left opened 0, right 3; 3 with video data). Share of ants at the left feeder before the opening: 0.0 (tap to opening), 1.0 (before the tap). While open: share at the opened feeder 0.78, entries into the opened cup 1.0 per trial, first entry after 581.2 s (median).

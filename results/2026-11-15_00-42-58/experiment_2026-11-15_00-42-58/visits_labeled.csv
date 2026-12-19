@@ -1,0 +1,6 @@
+period,feeder,counted,phase,enter_time,exit_time,duration_sec,min_after_opening,enter_sec,exit_sec,trial,run
+1,feeder_right,hidden at a closed cup,before opening,0:16:59,0:17:07,7.4,-0.42,1019.4,1026.8,,exp_2026-11-15_00-42-58_trial001
+2,feeder_left,hidden at a closed cup,while open,0:50:29,0:51:35,66.6,3.09,3028.6,3095.2,,exp_2026-11-15_00-42-58_trial002
+2,feeder_right,visit (feeder open),while open,0:56:49,0:56:55,5.8,9.43,3409.4,3415.2,2,exp_2026-11-15_00-42-58_trial002
+2,feeder_right,visit (feeder open),while open,0:57:00,0:57:21,21.6,9.6,3419.6,3441.2,2,exp_2026-11-15_00-42-58_trial002
+3,feeder_right,visit (feeder open),while open,1:27:19,1:27:49,29.8,9.94,5239.4,5269.2,3,exp_2026-11-15_00-42-58_trial003

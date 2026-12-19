@@ -1,0 +1,44 @@
+{
+  "source": "lid movement in the video",
+  "visits_open": {
+    "feeder_left": 0,
+    "feeder_right": 3
+  },
+  "hidden_at_closed_cup": {
+    "feeder_left": 1,
+    "feeder_right": 1
+  },
+  "log": "FINAL\\runs\\schedule_2026-11-15_00-42-58\\feeder_schedule.csv",
+  "video": "M:\\2026-11-15_00-42-58.mp4",
+  "video_start": "None",
+  "clock_offset_s": 0.0,
+  "trials": 3,
+  "trials_with_opening": 3,
+  "trials_with_data": 3,
+  "opened": {
+    "feeder_left": 0,
+    "feeder_right": 3
+  },
+  "tracking_runs": [
+    "exp_2026-11-15_00-42-58_trial003",
+    "exp_2026-11-15_00-42-58_trial002",
+    "exp_2026-11-15_00-42-58_trial001"
+  ],
+  "survey_runs": [],
+  "conditions": [
+    {
+      "chance_left": 0.7,
+      "trials": 3,
+      "opened_left": 0,
+      "opened_right": 3,
+      "mean_share_left_before": 1.0,
+      "mean_share_left_cue": 0.0,
+      "mean_share_at_opened_open": 0.78,
+      "mean_entries_opened": 1.0,
+      "median_first_entry_s": 581.2,
+      "trials_with_data": 3
+    }
+  ],
+  "matching": null,
+  "problems": []
+}
