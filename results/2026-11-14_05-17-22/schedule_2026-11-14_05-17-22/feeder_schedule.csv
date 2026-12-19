@@ -1,0 +1,9 @@
+trial,open_s,close_s,feeder,open_strength,close_strength,source,note
+1,779.4,1391.6,feeder_right,7.3,7.4,lid movement,
+2,2579.3,3191.7,feeder_right,8.7,9.0,lid movement,
+3,4380.5,4991.8,feeder_left,13.3,12.5,lid movement,
+4,6180.8,6791.6,feeder_left,14.4,10.6,lid movement,
+5,7978.5,8591.5,feeder_right,8.5,7.4,lid movement,
+6,9780.0,10392.0,feeder_right,8.0,8.8,lid movement,
+7,11579.4,12179.4,,,,not found,no lid movement found: check the video (or let the Experiment tab decide from ant visits)
+8,13379.4,13975.5,,,,not found,no lid movement found: check the video (or let the Experiment tab decide from ant visits)
