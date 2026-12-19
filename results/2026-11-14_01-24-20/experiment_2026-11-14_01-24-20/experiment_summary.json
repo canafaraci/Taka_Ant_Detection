@@ -1,0 +1,49 @@
+{
+  "source": "lid movement in the video",
+  "visits_open": {
+    "feeder_left": 0,
+    "feeder_right": 4
+  },
+  "hidden_at_closed_cup": {
+    "feeder_left": 4,
+    "feeder_right": 16
+  },
+  "log": "FINAL\\runs\\schedule_2026-11-14_01-24-20\\feeder_schedule.csv",
+  "video": "M:\\2026-11-14_01-24-20.mp4",
+  "video_start": "None",
+  "clock_offset_s": 0.0,
+  "trials": 8,
+  "trials_with_opening": 8,
+  "trials_with_data": 8,
+  "opened": {
+    "feeder_left": 3,
+    "feeder_right": 5
+  },
+  "tracking_runs": [
+    "exp_2026-11-14_01-24-20_trial008",
+    "exp_2026-11-14_01-24-20_trial007",
+    "exp_2026-11-14_01-24-20_trial006",
+    "exp_2026-11-14_01-24-20_trial005",
+    "exp_2026-11-14_01-24-20_trial003",
+    "exp_2026-11-14_01-24-20_trial004",
+    "exp_2026-11-14_01-24-20_trial002",
+    "exp_2026-11-14_01-24-20_trial001"
+  ],
+  "survey_runs": [],
+  "conditions": [
+    {
+      "chance_left": 0.7,
+      "trials": 8,
+      "opened_left": 3,
+      "opened_right": 5,
+      "mean_share_left_before": 0.25,
+      "mean_share_left_cue": 0.25,
+      "mean_share_at_opened_open": 0.62,
+      "mean_entries_opened": 0.5,
+      "median_first_entry_s": 337.6,
+      "trials_with_data": 8
+    }
+  ],
+  "matching": null,
+  "problems": []
+}

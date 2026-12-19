@@ -1,0 +1,25 @@
+period,feeder,counted,phase,enter_time,exit_time,duration_sec,min_after_opening,enter_sec,exit_sec,trial,run
+1,feeder_right,hidden at a closed cup,before opening,0:03:28,0:03:59,31.2,-2.55,207.6,238.8,,exp_2026-11-14_01-24-20_trial001
+1,feeder_right,hidden at a closed cup,before opening,0:04:44,0:05:03,18.4,-1.27,284.4,302.8,,exp_2026-11-14_01-24-20_trial001
+1,feeder_right,hidden at a closed cup,before opening,0:04:59,0:05:27,27.6,-1.03,299.2,326.8,,exp_2026-11-14_01-24-20_trial001
+1,feeder_right,hidden at a closed cup,before opening,0:05:08,,,-0.88,307.8,,,exp_2026-11-14_01-24-20_trial001
+1,feeder_right,hidden at a closed cup,before opening,0:05:37,,,-0.39,337.4,,,exp_2026-11-14_01-24-20_trial001
+2,feeder_right,visit (feeder open),while open,0:41:38,0:46:11,272.4,5.63,2498.2,2770.6,2,exp_2026-11-14_01-24-20_trial002
+2,feeder_right,visit (feeder open),while open,0:46:03,0:46:49,46.0,10.03,2762.6,2808.6,2,exp_2026-11-14_01-24-20_trial002
+4,feeder_left,hidden at a closed cup,before opening,1:33:07,1:33:42,35.6,-2.89,5586.8,5622.4,,exp_2026-11-14_01-24-20_trial004
+4,feeder_right,visit (feeder open),while open,1:37:55,1:43:08,313.6,1.91,5874.8,6188.4,4,exp_2026-11-14_01-24-20_trial004
+4,feeder_right,hidden at a closed cup,after closing,1:46:30,,,10.49,6389.6,,,exp_2026-11-14_01-24-20_trial004
+6,feeder_left,hidden at a closed cup,while open,2:36:16,2:36:27,11.2,0.25,9376.2,9387.4,,exp_2026-11-14_01-24-20_trial006
+6,feeder_right,visit (feeder open),while open,2:41:44,2:42:33,49.6,5.71,9703.8,9753.4,6,exp_2026-11-14_01-24-20_trial006
+7,feeder_left,hidden at a closed cup,while open,3:06:30,3:07:51,81.4,0.48,11189.6,11271.0,,exp_2026-11-14_01-24-20_trial007
+7,feeder_left,hidden at a closed cup,while open,3:11:17,3:11:21,4.2,5.26,11476.8,11481.0,,exp_2026-11-14_01-24-20_trial007
+8,feeder_right,hidden at a closed cup,before opening,3:34:43,3:36:32,109.4,-1.32,12882.8,12992.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,while open,3:37:19,3:37:44,24.8,1.29,13039.4,13064.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,while open,3:40:29,3:41:36,67.0,4.45,13229.2,13296.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,while open,3:42:26,3:42:42,16.6,6.39,13345.6,13362.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,while open,3:42:27,3:44:48,141.6,6.41,13346.6,13488.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,while open,3:45:37,3:45:46,9.6,9.57,13536.6,13546.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,while open,3:45:41,3:46:58,77.6,9.64,13540.6,13618.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,after closing,3:46:33,3:47:08,35.2,10.51,13593.0,13628.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,after closing,3:47:22,3:47:34,12.2,11.33,13642.0,13654.2,,exp_2026-11-14_01-24-20_trial008
+8,feeder_right,hidden at a closed cup,after closing,3:47:23,,,11.34,13642.6,,,exp_2026-11-14_01-24-20_trial008
